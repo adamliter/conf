@@ -146,3 +146,8 @@
     :server-id 'typst-lsp))
   (add-hook 'typst-ts-mode-hook 'lsp-deferred)
 )
+
+(add-hook 'diff-mode-hook
+          (lambda ()
+            (when (string-match-p "\\*agent-shell-diff\\*" (buffer-name))
+              (evil-emacs-state))))
