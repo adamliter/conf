@@ -157,6 +157,7 @@ brew install jq
 brew install kubernetes-cli
 brew install lab
 brew install minikube
+brew install opencode
 brew install pandoc
 brew install pass
 brew install pinentry-mac

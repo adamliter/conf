@@ -878,7 +878,6 @@ mkdir -p "${HOME}/.config/emacs-plus"
 ln -sf "${HOME}/conf/emacs-plus/build.yml" "${HOME}/.config/emacs-plus/build.yml"
 #+end_src
 
-
 ** fd
 
 *** Installation
@@ -1802,6 +1801,42 @@ ln -sf "${HOME}/conf/lab/lab.toml" "${HOME}/.config/lab/lab.toml"
 
 #+begin_src sh
 brew install minikube
+#+end_src
+
+** opencode
+
+*** Installation
+:PROPERTIES:
+:header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+:END:
+
+#+begin_src sh
+brew install opencode
+#+end_src
+
+*** Configuration
+:PROPERTIES:
+:header-args:json: :eval no :exports code :tangle "~/conf/opencode/opencode.json" :mkdirp yes :padline no
+:END:
+
+#+begin_src json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "hf-mcp-server": {
+      "type": "local",
+      "command": ["npx", "-y", "@llmindset/hf-mcp-server"],
+      "enabled": true
+    }
+  }
+}
+#+end_src
+
+Symlink it into place:
+
+#+begin_src sh :eval no :exports code :tangle symlink.sh :shebang "#!/usr/bin/env bash" :padline no
+mkdir -p ~/.config/opencode
+ln -sf "${HOME}/conf/opencode/opencode.json" "${HOME}/.config/opencode/opencode.json"
 #+end_src
 
 ** pandoc
