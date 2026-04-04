@@ -52,28 +52,27 @@
       citar-org-roam-subdir "references/notes/"
       citar-notes-paths (list (concat org-directory citar-org-roam-subdir)))
 
-(after! org
+(with-eval-after-load 'org
   (setq org-startup-folded 'show3levels
         org-ellipsis " [...] "))
 
 ;; Whenever you reconfigure a package, make sure to wrap your config in an
-;; `after!' block, otherwise Doom's defaults may override your settings. E.g.
+;; `with-eval-after-load' block, otherwise Doom's defaults may override your
+;; settings. E.g.
 ;;
-;;   (after! PACKAGE
+;;   (with-eval-after-load 'PACKAGE
 ;;     (setq x y))
 ;;
 ;; The exceptions to this rule:
 ;;
 ;;   - Setting file/directory variables (like `org-directory')
 ;;   - Setting variables which explicitly tell you to set them before their
-;;     package is loaded (see 'C-h v VARIABLE' to look up their documentation).
+;;     package is loaded (see 'C-h v VARIABLE' to look them up).
 ;;   - Setting doom variables (which start with 'doom-' or '+').
 ;;
 ;; Here are some additional functions/macros that will help you configure Doom.
 ;;
 ;; - `load!' for loading external *.el files relative to this one
-;; - `use-package!' for configuring packages
-;; - `after!' for running code after a package has loaded
 ;; - `add-load-path!' for adding directories to the `load-path', relative to
 ;;   this file. Emacs searches the `load-path' when you load packages with
 ;;   `require' or `use-package'.
@@ -106,14 +105,14 @@
         (magit-revert "--edit" "--autostash" ,adamliter/my-gpg-key-sign-git-arg)
         (magit-cherry-apply ,adamliter/my-gpg-key-sign-git-arg)))
 
-(after! emojify
+(with-eval-after-load 'emojify
   (setq emojify-inhibit-major-modes
         (append emojify-inhibit-major-modes '(rustic-mode vterm-mode magit-mode))))
 
-(after! magit
+(with-eval-after-load 'magit
   (magit-delta-mode +1)
   (magit-todos-mode +1))
-(after! magit-delta
+(with-eval-after-load 'magit-delta
   (add-to-list 'magit-delta-delta-args "magit-delta")
   (add-to-list 'magit-delta-delta-args "--features"))
 
@@ -129,16 +128,16 @@
 
 (setq ispell-program-name "aspell")
 
-(after! recentf
+(with-eval-after-load 'recentf
   (add-to-list 'recentf-exclude "/private/var/folders/.*pass"))
 
-(after! python
+(with-eval-after-load 'python
   (set-formatter! 'ruff :modes '(python-mode python-ts-mode)))
-(after! lsp-mode
+(with-eval-after-load 'lsp-mode
   (add-to-list 'lsp-disabled-clients 'ruff))
 
 (add-to-list 'auto-mode-alist '("\\.typ\\'" . typst-ts-mode))
-(after! lsp-mode
+(with-eval-after-load 'lsp-mode
   (add-to-list 'lsp-language-id-configuration '(typst-ts-mode . "typst"))
   (lsp-register-client
    (make-lsp-client
