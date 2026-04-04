@@ -2362,13 +2362,6 @@ brew install nodenv
 :header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
 :END:
 
-I use [[https://github.com/microsoft/pyright][pyright]] as an LSP server for Python development in Emacs.
-
-#+begin_src sh
-echo "Installing node package pyright globally ..."
-npm install -g pyright
-#+end_src
-
 I also use =@commitlint/cli= and =@commitlint/config-conventional= for
 commit linting across a variety of projects.
 
