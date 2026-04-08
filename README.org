@@ -799,6 +799,42 @@ after it is tangled:
 ln -sf "${HOME}/conf/bash/profile" "${HOME}/.profile"
 #+end_src
 
+
+** claude
+
+*** Installation
+:PROPERTIES:
+:header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+:END:
+
+#+begin_src sh
+brew install --cask claude-code
+#+end_src
+
+*** Configuration
+:PROPERTIES:
+:header-args:json: :eval no :exports code :mkdirp yes :padline no
+:END:
+
+#+begin_src json :tangle "~/conf/claude/settings.json"
+{
+    "$schema": "https://json.schemastore.org/claude-code-settings.json",
+    "enabledPlugins": {
+        "slack@claude-plugins-official": true
+    },
+    "env": {
+        "CLAUDE_CODE_ENABLE_TELEMETRY": "0"
+    }
+}
+#+end_src
+
+Symlink it into place:
+
+#+begin_src sh :eval no :exports code :tangle symlink.sh :shebang "#!/usr/bin/env/bash" :padline no
+mkdir -p "${HOME}/.claude"
+ln -sf "${HOME}/conf/claude/settings.json" "${HOME}/.claude/settings.json"
+#+end_src
+
 ** cmake
 
 CMake is needed in order to compile =vterm= for use inside Emacs.

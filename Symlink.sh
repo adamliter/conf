@@ -2,6 +2,8 @@
 ln -sf "${HOME}/conf/bash/bash_profile" "${HOME}/.bash_profile"
 ln -sf "${HOME}/conf/bash/bashrc" "${HOME}/.bashrc"
 ln -sf "${HOME}/conf/bash/profile" "${HOME}/.profile"
+mkdir -p "${HOME}/.claude"
+ln -sf "${HOME}/conf/claude/settings.json" "${HOME}/.claude/settings.json"
 mkdir -p "${HOME}/.config/emacs-plus"
 ln -sf "${HOME}/conf/emacs-plus/build.yml" "${HOME}/.config/emacs-plus/build.yml"
 ln -sf "${HOME}/conf/git/gitconfig" "${HOME}/.gitconfig"

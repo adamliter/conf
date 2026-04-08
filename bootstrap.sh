@@ -142,6 +142,7 @@ if [[ $BASH_OS_TYPE == macOS ]]; then
     fi
 fi
 ln -sf "${HOME}/conf/bash/bashrc" "${HOME}/.bashrc"
+brew install --cask claude-code
 brew install cmake
 brew install direnv
 brew install dvc
