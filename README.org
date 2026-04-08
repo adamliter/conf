@@ -2406,6 +2406,11 @@ echo "Installing @commitlint/{cli,config-conventional} globally ..."
 npm install -g @commitlint/{cli,config-conventional}
 #+end_src
 
+#+begin_src sh
+echo "Installing node package claude-agent-acp globally ..."
+npm install -g @agentclientprotocol/claude-agent-acp
+#+end_src
+
 ** org
 :PROPERTIES:
 :header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
