@@ -151,3 +151,4 @@
           (lambda ()
             (when (string-match-p "\\*agent-shell-diff\\*" (buffer-name))
               (evil-emacs-state))))
+(setq agent-shell-prefer-viewport-interaction t)
