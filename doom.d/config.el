@@ -147,6 +147,9 @@
   (add-hook 'typst-ts-mode-hook 'lsp-deferred)
 )
 
+(with-eval-after-load 'evil-mode
+  (evil-define-key 'insert agent-shell-mode-map (kbd "RET") #'newline)
+  (evil-define-key 'normal agent-shell-mode-map (kbd "RET") #'comint-send-input))
 (add-hook 'diff-mode-hook
           (lambda ()
             (when (string-match-p "\\*agent-shell-diff\\*" (buffer-name))
