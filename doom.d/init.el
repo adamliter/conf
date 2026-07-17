@@ -1,4 +1,4 @@
-;;; init.el -*- lexical-binding: t; -*-
+;;; $DOOMDIR/init.el -*- lexical-binding: t; -*-
 
 ;; This file controls what Doom modules are enabled and what order they load
 ;; in. Remember to run 'doom sync' after modifying it!
@@ -35,7 +35,7 @@
        dashboard                                  ; a nifty splash screen for Emacs
        doom-quit                                  ; DOOM quit-message prompts when you quit Emacs
        (emoji +unicode +github)                   ; 🙂
-       hl-todo                                    ; highlight TODO/FIXME/NOTE/DEPRECATED/HACK/REVIEW
+       hlutodo                                    ; highlight TODO/FIXME/NOTE/DEPRECATED/HACK/REVIEW
        ;;indent-guides                            ; highlighted indent columns
        ;;ligatures                                ; ligatures and symbols to make your code pretty again
        ;;minimap                                  ; show a map of the code on the side
@@ -82,6 +82,7 @@
        ;;shell                                    ; simple shell REPL for Emacs
        ;;term                                     ; basic terminal emulator for Emacs
        vterm                                      ; the best terminal emulation in Emacs
+       ghostel                                    ; the best terminal emulation in Emacs
 
        :checkers
        syntax                                     ; tasing you for every semicolon you forget
@@ -171,6 +172,7 @@
        ;;rst                                      ; ReST in peace
        ;;(ruby +rails)                            ; 1.step {|i| p "Ruby is #{i.even? ? 'love' : 'life'}"}
        (rust +lsp)                                ; Fe2O3.unwrap().unwrap().unwrap().unwrap()
+       ;;scad                                     ; trust the preview, regret the render
        ;;scala                                    ; java, but good
        ;;(scheme +guile)                          ; a fully conniving family of lisps
        sh                                         ; she sells {ba,z,fi}sh shells on the C xor
