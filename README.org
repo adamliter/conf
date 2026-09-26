@@ -874,6 +874,24 @@ brew install direnv
 #+end_src
 
 *** Configuration
+:PROPERTIES:
+:header-args:conf-toml: :eval no :exports code :tangle "~/conf/direnv/direnv.toml" :mkdirp yes :padline no
+:END:
+
+#+begin_src conf-toml
+[global]
+load_dotenv = true
+strict_env = true
+[whitelist]
+prefix = ["~/git"]
+#+end_src
+
+Symlink it into place:
+
+#+begin_src sh :eval no :exports code :tangle symlink.sh :shebang "#!/usr/bin/env bash" :padline no
+mkdir -p "${HOME}/.config/direnv"
+ln -sf "${HOME}/conf/direnv/direnv.toml" "${HOME}/.config/direnv/direnv.toml"
+#+end_src
 
 ** dvc
 
