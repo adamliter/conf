@@ -83,7 +83,7 @@ if [[ $BASH_OS_TYPE == macOS ]]; then
         echo "Emacs was already installed with Homebrew ..."
     else
         echo "Installing Emacs ..."
-        brew install emacs-plus --with-xwidgets --with-imagemagick
+        brew install emacs-plus --with-xwidgets
     fi
 fi
 rm -rf "${HOME}/.doom.d"
