@@ -58,3 +58,4 @@
 (package! shell-maker)
 (package! acp)
 (package! agent-shell)
+(package! just-ts-mode)

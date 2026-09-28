@@ -164,3 +164,7 @@
             (when (string-match-p "\\*agent-shell-diff\\*" (buffer-name))
               (evil-emacs-state))))
 (setq agent-shell-prefer-viewport-interaction t)
+
+(require 'just-ts-mode)
+(unless (treesit-ready-p 'just t)
+  (just-ts-model-install-grammar))
