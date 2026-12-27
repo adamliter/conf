@@ -364,12 +364,18 @@ exit "${status}"
 **** Emacs
 
 #+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
-tap "d12frosted/emacs-plus"
+tap "d12frosted/emacs-plus", trusted: true
 brew "emacs-plus", args: ["with-xwidgets"]
 #+end_src
 
 Homebrew records the formula as =emacs-plus@31=, which =brew bundle=
 resolves from the alias.
+
+The tap is marked =trusted: true= because =brew bundle cleanup= removes the
+trust of any tap that the =Brewfile= does not mark that way. Without its
+trust, Homebrew can no longer read the formula, so it stops seeing the
+libraries that Emacs depends on and removes them as unneeded, after
+which Emacs does not start.
 
 **** Doom Emacs
 
