@@ -70,6 +70,6 @@ npm install -g @commitlint/{cli,config-conventional}
 echo "Installing node package claude-agent-acp globally ..."
 npm install -g @agentclientprotocol/claude-agent-acp
 # Make sure rust-analyzer is installed for LSP
-rustup component add rust-analyzer
+"$(brew --prefix)/opt/rustup/bin/rustup" component add rust-analyzer
 "${HOME}/conf/bin/install-hooks" "${HOME}/conf" \
     || echo "WARNING: could not install the prek hooks in ~/conf; run bin/install-hooks ~/conf."

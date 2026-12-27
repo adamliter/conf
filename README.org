@@ -848,8 +848,14 @@ export GH_TELEMETRY=false
 # ----------------------------------------------------------------------
 # Rust stuff
 # ----------------------------------------------------------------------
-if [ -f "${HOME}/.cargo/env" ]; then
-    source "${HOME}/.cargo/env"
+# Programs installed with `cargo install'.
+if [[ ":${PATH}:" != *":${HOME}/.cargo/bin:"* ]] && [ -d "${HOME}/.cargo/bin" ]; then
+    export PATH="${HOME}/.cargo/bin:${PATH}"
+fi
+# Homebrew's rustup does not link cargo, rustc and the other proxies into
+# its bin directory; they are in this one.
+if [[ ":${PATH}:" != *":${HOMEBREW_PREFIX}/opt/rustup/bin:"* ]] && [ -d "${HOMEBREW_PREFIX}/opt/rustup/bin" ]; then
+    export PATH="${HOMEBREW_PREFIX}/opt/rustup/bin:${PATH}"
 fi
 
 # ----------------------------------------------------------------------
@@ -2749,6 +2755,18 @@ Nothing at the moment.
 
 ** Rust
 
+Rust is installed with =rustup= from Homebrew. The formula is keg-only,
+because it conflicts with Homebrew's =rust=, so =cargo=, =rustc=,
+=rust-analyzer= and the other proxies are not in Homebrew's =bin= directory
+but in =$(brew --prefix)/opt/rustup/bin=, which =~/.profile= puts on =PATH=,
+ahead of =~/.cargo/bin=, where =cargo install= puts programs.
+
+The formula used to be called =rustup-init= and provided only that
+installer, which set up the proxies in =~/.cargo/bin= and a =~/.cargo/env=
+file to source. It was renamed to =rustup=, no longer provides
+=rustup-init=, and ships the proxies itself, so neither of those is used
+here.
+
 *** Installation
 :PROPERTIES:
 :header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
@@ -2760,7 +2778,7 @@ brew "rustup"
 
 #+begin_src sh
 # Make sure rust-analyzer is installed for LSP
-rustup component add rust-analyzer
+"$(brew --prefix)/opt/rustup/bin/rustup" component add rust-analyzer
 #+end_src
 
 ***  Configuration

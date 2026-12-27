@@ -44,8 +44,14 @@ export GH_TELEMETRY=false
 # ----------------------------------------------------------------------
 # Rust stuff
 # ----------------------------------------------------------------------
-if [ -f "${HOME}/.cargo/env" ]; then
-    source "${HOME}/.cargo/env"
+# Programs installed with `cargo install'.
+if [[ ":${PATH}:" != *":${HOME}/.cargo/bin:"* ]] && [ -d "${HOME}/.cargo/bin" ]; then
+    export PATH="${HOME}/.cargo/bin:${PATH}"
+fi
+# Homebrew's rustup does not link cargo, rustc and the other proxies into
+# its bin directory; they are in this one.
+if [[ ":${PATH}:" != *":${HOMEBREW_PREFIX}/opt/rustup/bin:"* ]] && [ -d "${HOMEBREW_PREFIX}/opt/rustup/bin" ]; then
+    export PATH="${HOMEBREW_PREFIX}/opt/rustup/bin:${PATH}"
 fi
 
 # ----------------------------------------------------------------------
