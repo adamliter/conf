@@ -167,4 +167,4 @@
 
 (require 'just-ts-mode)
 (unless (treesit-ready-p 'just t)
-  (just-ts-model-install-grammar))
+  (just-ts-mode-install-grammar))
