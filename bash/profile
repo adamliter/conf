@@ -53,10 +53,3 @@ fi
 if [[ ":${PATH}:" != *":${HOMEBREW_PREFIX}/opt/rustup/bin:"* ]] && [ -d "${HOMEBREW_PREFIX}/opt/rustup/bin" ]; then
     export PATH="${HOMEBREW_PREFIX}/opt/rustup/bin:${PATH}"
 fi
-
-# ----------------------------------------------------------------------
-# Go stuff
-# ----------------------------------------------------------------------
-if [ -d "${HOME}/go/bin" ]; then
-    export PATH="${PATH}:${HOME}/go/bin"
-fi

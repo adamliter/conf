@@ -58,6 +58,18 @@ else
     echo "Setting shell to Homebrew's bash ..."
     chsh -s /opt/homebrew/bin/bash
 fi
+gh_stack_tag="v0.3.0"
+gh_stack_dir="${XDG_DATA_HOME:-${HOME}/.local/share}/gh/extensions/gh-stack"
+if [ ! -d "${gh_stack_dir}" ]; then
+    echo "Installing the gh stack extension ${gh_stack_tag} ..."
+    gh extension install github/gh-stack --pin "${gh_stack_tag}"
+elif grep -qx "tag: ${gh_stack_tag}" "${gh_stack_dir}/manifest.yml"; then
+    echo "The gh stack extension ${gh_stack_tag} is already installed ..."
+else
+    echo "The gh stack extension is installed at a different version than ${gh_stack_tag}." >&2
+    echo "Run 'gh extension remove stack' and repeat this step." >&2
+    exit 1
+fi
 mise install github:artempyanykh/marksman
 defaults write org.gpgtools.common UseKeychain NO
 defaults write org.gpgtools.common DisableKeychain -bool yes
@@ -65,11 +77,7 @@ mise install go
 eval "$(mise env)"
 mise install node
 eval "$(mise env)"
-echo "Installing @commitlint/{cli,config-conventional} globally ..."
-npm install -g @commitlint/{cli,config-conventional}
-echo "Installing node package claude-agent-acp globally ..."
-npm install -g @agentclientprotocol/claude-agent-acp
-# Make sure rust-analyzer is installed for LSP
-"$(brew --prefix)/opt/rustup/bin/rustup" component add rust-analyzer
+"${HOME}/conf/scripts/tools" apply \
+    || echo "WARNING: some pinned tools were not installed; fix them and run bootstrap.sh again."
 "${HOME}/conf/bin/install-hooks" "${HOME}/conf" \
     || echo "WARNING: could not install the prek hooks in ~/conf; run bin/install-hooks ~/conf."

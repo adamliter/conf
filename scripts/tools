@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+set -o errexit
+set -o nounset
+set -o pipefail
+
+mode="${1:-apply}"
+case "${mode}" in
+    apply | check) ;;
+    *)
+        echo "Usage: $0 [apply|check]" >&2
+        exit 2
+        ;;
+esac
+
+list="$(cd "$(dirname "$0")/.." && pwd)/tools"
+
+export PATH="${HOME}/.local/bin:/opt/homebrew/bin:${PATH}"
+if command -v mise >/dev/null 2>&1; then
+    cd "${HOME}"
+    # Without this, mise installs a missing node or go while setting up the
+    # environment, which would make check write to the machine.
+    export MISE_AUTO_INSTALL=0
+    eval "$(mise env -s bash)"
+fi
+
+status=0
+# Every name in the table, one per line, for the check for extra tools.
+declared=$'\n'
+
+while IFS= read -r line; do
+    case "${line}" in '' | '#'*) continue ;; esac
+    name="${line%% :: *}"
+    declared+="${name}"$'\n'
+    rest="${line#* :: }"
+    expected="${rest%% :: *}"
+    rest="${rest#* :: }"
+    query="${rest%% :: *}"
+    install="${rest#* :: }"
+
+    # The commands must not read the list from standard input.
+    installed="$(eval "${query}" 2>/dev/null </dev/null || true)"
+    if [ "${installed}" = "${expected}" ]; then
+        continue
+    fi
+
+    if [ "${mode}" = check ] || [ "${install}" = - ]; then
+        echo "DRIFT: ${name} is ${installed:-not installed}, not ${expected}"
+        status=1
+        continue
+    fi
+
+    echo "Installing ${name} ${expected} ..."
+    if ! eval "${install}" </dev/null; then
+        echo "ERROR: installing ${name} failed"
+        status=1
+    fi
+done < "${list}"
+
+# The other direction: tools installed with a package manager that are not
+# in the table.
+extra() {
+    case "${declared}" in
+        *$'\n'"$2"$'\n'*) ;;
+        *)
+            echo "DRIFT: $1 $2 is installed but not in tools"
+            status=1
+            ;;
+    esac
+}
+
+if [ "${mode}" = check ]; then
+    if command -v uv >/dev/null 2>&1; then
+        while IFS= read -r tool; do
+            extra "uv tool" "${tool}"
+        done < <(uv tool list 2>/dev/null | awk 'NF && !/^[ -]/ && $1 != "No" {print $1}')
+    fi
+    if command -v npm >/dev/null 2>&1; then
+        while IFS= read -r package; do
+            extra "npm package" "${package}"
+        done < <(npm ls --global --depth=0 --json 2>/dev/null \
+            | jq -r '(.dependencies // {}) | keys[] | select(. != "npm" and . != "corepack")')
+    fi
+    for dir in "${XDG_DATA_HOME:-${HOME}/.local/share}"/gh/extensions/*/; do
+        [ -d "${dir}" ] || continue
+        ext="$(basename "${dir}")"
+        extra "gh extension" "gh ${ext#gh-}"
+    done
+fi
+
+exit "${status}"
