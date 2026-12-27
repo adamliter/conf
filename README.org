@@ -974,6 +974,53 @@ if command -v kubectl 1>/dev/null 2>&1; then
 fi
 #+end_src
 
+***** History
+
+Bash's defaults keep 500 lines and overwrite =~/.bash_history= when each
+shell exits, so with several panes open (Ghostty, Herdr) the last one to
+close wins.
+
+- =histappend= appends each shell's commands instead.
+- =HISTSIZE= and =HISTFILESIZE= keep 100000 lines in memory and in the file.
+- =HISTCONTROL=ignoreboth= skips a command that starts with a space (the
+  way to keep a secret out of the history by hand) and a repeat of the
+  previous one.
+- =HISTIGNORE= skips any command line that contains an assignment such as
+  =FOO_TOKEN=...=, =FOO_API_KEY=...=, =FOO_SECRET=...=, or =FOO_PASSWORD=...=,
+  for the times I forget the space. It also skips harmless ones like
+  =export X_TOKEN=$(...)=.
+- =HISTIGNORE= also skips commands that say nothing when read back: a bare
+  =ls=, =cd=, =pwd= and the like, and the aliases that only look at things
+  (=ll=, =g=, =gl=, =gdc=, ...). A pattern has to match the whole line, so =cd
+  ~/conf= and =ls -la /tmp= are still recorded.
+- =HISTIGNORE= skips the password store commands too (=pp=, =ppass=, =lb-pass=,
+  with any arguments, and the per-site shortcuts). They hold entry
+  names, not passwords, but the history does not need them. A new site
+  shortcut has to be added here by hand.
+- =HISTTIMEFORMAT= stores a timestamp with each command.
+- =history -a= in =PROMPT_COMMAND= writes each command to the file right
+  away, so the panes share one file and a pane that is killed loses
+  nothing. It goes before the prompt and the hooks below, which add to
+  =PROMPT_COMMAND= too. I do not use =erasedups= or =history -c; history -r=,
+  which scramble the order across panes.
+
+#+begin_src sh
+shopt -s histappend
+HISTSIZE=100000
+HISTFILESIZE=100000
+HISTCONTROL=ignoreboth
+HISTIGNORE='*_TOKEN=*:*_API_KEY=*:*_SECRET=*:*_PASSWORD=*'
+HISTIGNORE+=':ls:l:ll:l.:ll.:cd:..:.[1-5]:....:pwd:clear:history:exit:fg:bg'
+HISTIGNORE+=':g:gl:gla:gdv:gdc:gsl'
+HISTIGNORE+=':pp:pp *:ppass:ppass *:lb-pass:lb-pass *'
+HISTIGNORE+=':amazon:amex:bb:chess:dl:fmail:kb:msufcu'
+HISTTIMEFORMAT='%F %T '
+case "${PROMPT_COMMAND:-}" in
+    *"history -a"*) ;;
+    *) PROMPT_COMMAND="history -a${PROMPT_COMMAND:+; ${PROMPT_COMMAND}}" ;;
+esac
+#+end_src
+
 ***** Prompt
 
 Let's use [[https://starship.rs/][Starship]] for our prompt, mostly just with the default configuration.

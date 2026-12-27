@@ -99,6 +99,20 @@ if command -v kubectl 1>/dev/null 2>&1; then
     #source <(kubectl completion bash)
     complete -o default -F __start_kubectl k
 fi
+shopt -s histappend
+HISTSIZE=100000
+HISTFILESIZE=100000
+HISTCONTROL=ignoreboth
+HISTIGNORE='*_TOKEN=*:*_API_KEY=*:*_SECRET=*:*_PASSWORD=*'
+HISTIGNORE+=':ls:l:ll:l.:ll.:cd:..:.[1-5]:....:pwd:clear:history:exit:fg:bg'
+HISTIGNORE+=':g:gl:gla:gdv:gdc:gsl'
+HISTIGNORE+=':pp:pp *:ppass:ppass *:lb-pass:lb-pass *'
+HISTIGNORE+=':amazon:amex:bb:chess:dl:fmail:kb:msufcu'
+HISTTIMEFORMAT='%F %T '
+case "${PROMPT_COMMAND:-}" in
+    *"history -a"*) ;;
+    *) PROMPT_COMMAND="history -a${PROMPT_COMMAND:+; ${PROMPT_COMMAND}}" ;;
+esac
 eval "$(starship init bash)"
 export CLICOLOR=1
 export LSCOLORS=gxBxhxDxfxhxhxhxhxcxcx
