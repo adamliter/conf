@@ -3510,7 +3510,48 @@ cask "libreoffice"
 
 ** Logitech G HUB
 
-Settings for Logitech devices.
+Settings for Logitech devices. I only use it to set the zoom, crop and
+white balance of a Logitech Brio camera.
+
+G HUB is installed but not allowed to run in the background. When its
+background items were on, scrolling on this Mac became laggy after a few
+days, and only a restart fixed it. So "Logitech G HUB" is switched off
+under "Allow in the Background" in System Settings, which keeps macOS
+from loading its login agent and its updater service. Open the app when
+the camera needs adjusting, and quit it from its menu bar icon
+afterwards, so that both of its processes exit.
+
+Two consequences:
+
+- G HUB cannot update itself while the toggle is off; its window hangs
+  on "updating", because the updater service is not loaded. To update,
+  switch the toggle on, open G HUB and let it finish, quit it, and
+  switch the toggle off again. There is no supported command for the
+  toggle, but this opens the right pane:
+
+  #+begin_src sh :eval no :exports code :tangle no
+  open "x-apple.systempreferences:com.apple.LoginItems-Settings.extension"
+  #+end_src
+
+- The cask's installer does nothing when G HUB is already installed, and
+  Homebrew records the cask's version, not the application's. So =brew
+  outdated= says nothing useful about G HUB.
+
+G HUB also registers a driver extension, "Logitech G HUB HID Driver
+Extension", which waits for approval under "Driver Extensions" in the
+same pane. Leave it unapproved: it is for mice and keyboards, the camera
+does not need it, and it is a plausible cause of the scrolling lag.
+
+To check that nothing of G HUB is running or loaded:
+
+#+begin_src sh :eval no :exports code :tangle no
+pgrep -fl lghub
+launchctl print "gui/$(id -u)/com.logi.ghub"
+launchctl print system/com.logi.ghub.updater
+#+end_src
+
+The first prints nothing, and the other two say "Could not find
+service".
 
 #+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
 cask "logitech-g-hub"
