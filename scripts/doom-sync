@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+set -o errexit
+set -o nounset
+set -o pipefail
+
+mode="${1:-apply}"
+case "${mode}" in
+    apply | check) ;;
+    *)
+        echo "Usage: $0 [apply|check]" >&2
+        exit 2
+        ;;
+esac
+
+doom="${HOME}/.config/emacs/bin/doom"
+stamp="${XDG_STATE_HOME:-${HOME}/.local/state}/conf/doom-sync.sha256"
+
+if [ ! -x "${doom}" ]; then
+    echo "DRIFT: Doom Emacs is not installed"
+    exit 1
+fi
+
+emacs="$(command -v emacs || echo /opt/homebrew/bin/emacs)"
+config_hash="$(cat "${HOME}/.config/doom/init.el" "${HOME}/.config/doom/packages.el" \
+    | shasum -a 256 | cut -d' ' -f1)"
+emacs_version="$("${emacs}" --version | head -n 1)"
+current="${config_hash}
+${emacs_version}"
+
+if [ -f "${stamp}" ] && [ "$(cat "${stamp}")" = "${current}" ]; then
+    exit 0
+fi
+
+# The Emacs version the last sync ran with; empty when there is no stamp
+# yet, or one written before the version was recorded.
+last_version=""
+if [ -f "${stamp}" ]; then
+    last_version="$(sed -n '2p' "${stamp}")"
+fi
+sync_args=(sync)
+reason="init.el or packages.el changed since the last scripts/doom-sync"
+if [ -n "${last_version}" ] && [ "${last_version}" != "${emacs_version}" ]; then
+    sync_args=(sync --rebuild)
+    reason="Emacs changed from '${last_version}' to '${emacs_version}', so the packages need a rebuild"
+fi
+
+if [ "${mode}" = check ]; then
+    echo "DRIFT: doom sync is needed (${reason})"
+    exit 1
+fi
+
+# Without a terminal, give Doom no input: a question then fails at once
+# instead of waiting for an answer that cannot come.
+if [ ! -t 0 ]; then
+    exec < /dev/null
+fi
+
+echo "Synchronizing Doom Emacs (${reason}) ..."
+env -i HOME="${HOME}" USER="${USER}" LOGNAME="${LOGNAME:-${USER}}" TERM="${TERM:-dumb}" \
+    SHELL=/opt/homebrew/bin/bash PATH=/usr/bin:/bin:/usr/sbin:/sbin \
+    /opt/homebrew/bin/bash -lc "'${doom}' ${sync_args[*]}"
+mkdir -p "$(dirname "${stamp}")"
+echo "${current}" > "${stamp}"

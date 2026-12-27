@@ -661,6 +661,100 @@ here in a clean login shell with only the basic variables set;
 =~/.profile= (read by =~/.bash_profile= even in a non-interactive login
 shell) then provides the same =PATH= as a new terminal.
 
+Doom has to be synchronized (=doom sync=) after =init.el= or
+=packages.el= changes; =config.el= does not need it. (File modification
+times are no use for this: checking out the repository touches every
+file.) =scripts/doom-sync= records a hash of those two files in
+=~/.local/state/conf/doom-sync.sha256= after each sync, and synchronizes
+again only when the hash differs. It runs Doom in a clean login shell
+(see above). =scripts/doom-sync check= changes nothing and reports =DRIFT=
+when the hash differs or is missing. To synchronize by hand after
+editing either file, run =scripts/doom-sync=.
+
+The packages also have to be rebuilt when Emacs itself is upgraded,
+because compiled packages are tied to the Emacs version. Left to itself,
+=doom sync= notices this and asks "Installed packages must be rebuilt. Do
+so now?", which hangs a script that has no terminal; and =doom sync
+--force= is no answer, because it skips the question, the rebuild, and
+the update of Doom's own record. So the script records the Emacs version
+beside the hash, reports =DRIFT= when it changes, and then runs =doom sync
+--rebuild=, which rebuilds without asking. When the script has no
+terminal, Doom gets no input, so any other question fails at once
+instead of waiting.
+
+#+begin_src sh :eval no :exports code :tangle scripts/doom-sync :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
+set -o errexit
+set -o nounset
+set -o pipefail
+
+mode="${1:-apply}"
+case "${mode}" in
+    apply | check) ;;
+    *)
+        echo "Usage: $0 [apply|check]" >&2
+        exit 2
+        ;;
+esac
+
+doom="${HOME}/.config/emacs/bin/doom"
+stamp="${XDG_STATE_HOME:-${HOME}/.local/state}/conf/doom-sync.sha256"
+
+if [ ! -x "${doom}" ]; then
+    echo "DRIFT: Doom Emacs is not installed"
+    exit 1
+fi
+
+emacs="$(command -v emacs || echo /opt/homebrew/bin/emacs)"
+config_hash="$(cat "${HOME}/.config/doom/init.el" "${HOME}/.config/doom/packages.el" \
+    | shasum -a 256 | cut -d' ' -f1)"
+emacs_version="$("${emacs}" --version | head -n 1)"
+current="${config_hash}
+${emacs_version}"
+
+if [ -f "${stamp}" ] && [ "$(cat "${stamp}")" = "${current}" ]; then
+    exit 0
+fi
+
+# The Emacs version the last sync ran with; empty when there is no stamp
+# yet, or one written before the version was recorded.
+last_version=""
+if [ -f "${stamp}" ]; then
+    last_version="$(sed -n '2p' "${stamp}")"
+fi
+sync_args=(sync)
+reason="init.el or packages.el changed since the last scripts/doom-sync"
+if [ -n "${last_version}" ] && [ "${last_version}" != "${emacs_version}" ]; then
+    sync_args=(sync --rebuild)
+    reason="Emacs changed from '${last_version}' to '${emacs_version}', so the packages need a rebuild"
+fi
+
+if [ "${mode}" = check ]; then
+    echo "DRIFT: doom sync is needed (${reason})"
+    exit 1
+fi
+
+# Without a terminal, give Doom no input: a question then fails at once
+# instead of waiting for an answer that cannot come.
+if [ ! -t 0 ]; then
+    exec < /dev/null
+fi
+
+echo "Synchronizing Doom Emacs (${reason}) ..."
+env -i HOME="${HOME}" USER="${USER}" LOGNAME="${LOGNAME:-${USER}}" TERM="${TERM:-dumb}" \
+    SHELL=/opt/homebrew/bin/bash PATH=/usr/bin:/bin:/usr/sbin:/sbin \
+    /opt/homebrew/bin/bash -lc "'${doom}' ${sync_args[*]}"
+mkdir -p "$(dirname "${stamp}")"
+echo "${current}" > "${stamp}"
+#+end_src
+
+#+begin_src sh
+"${HOME}/conf/scripts/doom-sync"
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+run_check "${repo}/scripts/doom-sync" check
+#+end_src
+
 **** Tangle away
 
 Next, the script tangles the file =${HOME}/conf/README.org= in order to
