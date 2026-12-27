@@ -89,7 +89,6 @@ else
     echo "Setting shell to Homebrew's bash ..."
     chsh -s /opt/homebrew/bin/bash
 fi
-ln -sf "${HOME}/conf/bash/bashrc" "${HOME}/.bashrc"
 brew install --cask claude-code
 brew install cmake
 brew install direnv
@@ -131,9 +130,7 @@ echo "Installing node package claude-agent-acp globally ..."
 npm install -g @agentclientprotocol/claude-agent-acp
 rm -rf "${HOME}/org"
 ln -sn "${HOME}/conf/org" "${HOME}/org"
-brew install pdm
-brew install pyenv pyenv-virtualenv
-pyenv install 3:latest
+brew install uv
 brew install rustup
 # Make sure rust-analyzer is installed for LSP
 rustup component add rust-analyzer

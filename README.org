@@ -585,7 +585,7 @@ complete -o filenames -o nospace -F _lb-pass lb-pass
 Auto completion for =kubectl= and alias.
 
 #+begin_src sh
-if command -v pyenv 1>/dev/null 2>&1; then
+if command -v kubectl 1>/dev/null 2>&1; then
     # Only needed if autcompletion isn't already in Hombrew bash completion dir
     #source <(kubectl completion bash)
     complete -o default -F __start_kubectl k
@@ -613,40 +613,6 @@ export LSCOLORS=gxBxhxDxfxhxhxhxhxcxcx
 
 #+begin_src sh
 eval "$(direnv hook bash)"
-#+end_src
-
-***** Some Python stuff
-
-Note that ~eval "$(pyenv virtualenv-init -)"~ needs to come after
-setting ~PROMPT_COMMAND~ in order to work correctly.
-
-#+begin_src sh
-if command -v pyenv 1>/dev/null 2>&1; then
-    eval "$(pyenv init -)"
-fi
-
-if command -v pyenv-virtualenv-init 1>/dev/null 2>&1; then
-    eval "$(pyenv virtualenv-init -)"
-fi
-
-gpip2(){
-    PIP_REQUIRE_VIRTUALENV="" pip2 "$@"
-}
-
-gpip3(){
-    PIP_REQUIRE_VIRTUALENV="" pip3 "$@"
-}
-
-gpip(){
-    PIP_REQUIRE_VIRTUALENV="" pip "$@"
-}
-#+end_src
-
-Finally, =~/.bashrc= can be symlinked into the appropriate location,
-after it is tangled:
-
-#+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
-ln -sf "${HOME}/conf/bash/bashrc" "${HOME}/.bashrc"
 #+end_src
 
 ***** Symlinking into place
@@ -698,19 +664,6 @@ export ALTERNATE_EDITOR=""
 if command -v npm 1>/dev/null 2>&1; then
     export NODE_PATH=$(npm root -g)
 fi
-
-# ----------------------------------------------------------------------
-# Python stuff
-# ----------------------------------------------------------------------
-if [ -d "$HOME/.pyenv" ]; then
-    export PYENV_ROOT="$HOME/.pyenv"
-    export PATH="$PYENV_ROOT/bin:$PATH"
-    if command -v pyenv 1>/dev/null 2>&1; then
-        eval "$(pyenv init --path)"
-        export PYENV_VIRTUALENV_VERBOSE_ACTIVATE=1
-    fi
-fi
-export VIRTUAL_ENV_DISABLE_PROMPT=1
 
 # ----------------------------------------------------------------------
 # Rust stuff
@@ -2409,27 +2362,17 @@ Symlink the configuration file into the appropriate location:
 ln -sf "${HOME}/conf/conda/condarc" "${HOME}/.condarc"
 #+end_src
 
-*** pdm
+*** uv
 :PROPERTIES:
 :header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
 :END:
 
-**** Installation
-
-#+begin_src sh
-brew install pdm
-#+end_src
-
-*** pyenv
-:PROPERTIES:
-:header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
-:END:
+[[https://docs.astral.sh/uv/][=uv=]] manages Python versions, virtual environments, and Python tools.
 
 **** Installation
 
 #+begin_src sh
-brew install pyenv pyenv-virtualenv
-pyenv install 3:latest
+brew install uv
 #+end_src
 
 **** Configuration

@@ -96,7 +96,7 @@ _lb-pass(){
 }
 
 complete -o filenames -o nospace -F _lb-pass lb-pass
-if command -v pyenv 1>/dev/null 2>&1; then
+if command -v kubectl 1>/dev/null 2>&1; then
     # Only needed if autcompletion isn't already in Hombrew bash completion dir
     #source <(kubectl completion bash)
     complete -o default -F __start_kubectl k
@@ -105,22 +105,3 @@ eval "$(starship init bash)"
 export CLICOLOR=1
 export LSCOLORS=gxBxhxDxfxhxhxhxhxcxcx
 eval "$(direnv hook bash)"
-if command -v pyenv 1>/dev/null 2>&1; then
-    eval "$(pyenv init -)"
-fi
-
-if command -v pyenv-virtualenv-init 1>/dev/null 2>&1; then
-    eval "$(pyenv virtualenv-init -)"
-fi
-
-gpip2(){
-    PIP_REQUIRE_VIRTUALENV="" pip2 "$@"
-}
-
-gpip3(){
-    PIP_REQUIRE_VIRTUALENV="" pip3 "$@"
-}
-
-gpip(){
-    PIP_REQUIRE_VIRTUALENV="" pip "$@"
-}
