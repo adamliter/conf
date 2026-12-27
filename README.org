@@ -2586,6 +2586,118 @@ TERM=xterm-emacs emacsclient -t -a="" "$@"
 
 ** Flux
 
+** Ghostty
+
+*** Installation
+:PROPERTIES:
+:header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+:END:
+
+#+begin_src sh
+brew install --cask ghostty
+#+end_src
+
+*** Configuration
+:PROPERTIES:
+:header-args:conf-unix: :eval no :exports code :tangle "~/conf/ghostty/config" :mkdirp yes :padline no
+:END:
+
+#+begin_src conf-unix
+# -*- mode: conf-unix; coding: utf-8; -*-
+#+end_src
+
+**** Font
+
+This matches my default iTerm2 profile. The font is installed [[*Monaspace][below]].
+
+#+begin_src conf-unix
+font-family = "Monaspace Neon NF"
+font-size = 16
+#+end_src
+
+**** Colors
+
+These colors match my default iTerm2 profile ("doom-one-light
+inspired"). iTerm2 stores some of the bright ANSI colors in the Display
+P3 color space; they have been converted to sRGB here, since that is
+what Ghostty assumes by default. (In that profile, the bright colors are
+effectively identical to the normal colors.)
+
+#+begin_src conf-unix
+background = #fafafa
+foreground = #101010
+cursor-color = #000000
+cursor-text = #ffffff
+selection-background = #b3d7ff
+selection-foreground = #000000
+
+# Normal
+palette = 0=#14191e
+palette = 1=#b43c2a
+palette = 2=#00c200
+palette = 3=#c7c400
+palette = 4=#2744c7
+palette = 5=#c040be
+palette = 6=#00c5c7
+palette = 7=#c7c7c7
+# Bright
+palette = 8=#13181e
+palette = 9=#b43b29
+palette = 10=#00c200
+palette = 11=#c6c400
+palette = 12=#2743c7
+palette = 13=#bf3fbe
+palette = 14=#00c5c7
+palette = 15=#c7c7c7
+
+# iTerm2's "Brighten bold text"
+bold-is-bright = true
+#+end_src
+
+**** Cursor
+
+Use a non-blinking block cursor, as in iTerm2. Ghostty's shell
+integration changes the cursor to a bar at the prompt by default, so
+that feature needs to be disabled for the block cursor to stick.
+
+#+begin_src conf-unix
+cursor-style = block
+cursor-style-blink = false
+shell-integration-features = no-cursor
+#+end_src
+
+**** Keyboard
+
+Both option keys act as Meta (iTerm2's "Esc+"), which is important for
+Emacs. Shift+Return sends a literal newline, as in my iTerm2 global key
+bindings.
+
+#+begin_src conf-unix
+macos-option-as-alt = true
+keybind = shift+enter=text:\n
+#+end_src
+
+**** Window and behavior
+
+These also mirror my iTerm2 settings: an 80x25 initial window, copying
+on selection to the system clipboard, dimming of inactive splits, and no
+confirmation prompt when closing a session.
+
+#+begin_src conf-unix
+window-width = 80
+window-height = 25
+copy-on-select = clipboard
+unfocused-split-opacity = 0.6
+confirm-close-surface = false
+#+end_src
+
+Symlink it into place:
+
+#+begin_src sh :eval no :exports code :tangle symlink.sh :shebang "#!/usr/bin/env bash" :padline no
+mkdir -p ~/.config/ghostty
+ln -sf "${HOME}/conf/ghostty/config" "${HOME}/.config/ghostty/config"
+#+end_src
+
 ** Google Chrome
 
 ** Google Drive

@@ -21,3 +21,5 @@ ln -sf "${HOME}/conf/starship/starship.toml" "${HOME}/.config/starship.toml"
 ln -sf "${HOME}/conf/tmux/tmux.conf" "${HOME}/.tmux.conf"
 ln -sf "${HOME}/conf/npm/npmrc" "${HOME}/.npmrc"
 ln -sf "${HOME}/conf/conda/condarc" "${HOME}/.condarc"
+mkdir -p ~/.config/ghostty
+ln -sf "${HOME}/conf/ghostty/config" "${HOME}/.config/ghostty/config"

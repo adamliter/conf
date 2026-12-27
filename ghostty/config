@@ -1,0 +1,41 @@
+# -*- mode: conf-unix; coding: utf-8; -*-
+font-family = "Monaspace Neon NF"
+font-size = 16
+background = #fafafa
+foreground = #101010
+cursor-color = #000000
+cursor-text = #ffffff
+selection-background = #b3d7ff
+selection-foreground = #000000
+
+# Normal
+palette = 0=#14191e
+palette = 1=#b43c2a
+palette = 2=#00c200
+palette = 3=#c7c400
+palette = 4=#2744c7
+palette = 5=#c040be
+palette = 6=#00c5c7
+palette = 7=#c7c7c7
+# Bright
+palette = 8=#13181e
+palette = 9=#b43b29
+palette = 10=#00c200
+palette = 11=#c6c400
+palette = 12=#2743c7
+palette = 13=#bf3fbe
+palette = 14=#00c5c7
+palette = 15=#c7c7c7
+
+# iTerm2's "Brighten bold text"
+bold-is-bright = true
+cursor-style = block
+cursor-style-blink = false
+shell-integration-features = no-cursor
+macos-option-as-alt = true
+keybind = shift+enter=text:\n
+window-width = 80
+window-height = 25
+copy-on-select = clipboard
+unfocused-split-opacity = 0.6
+confirm-close-surface = false
