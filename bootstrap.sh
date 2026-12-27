@@ -20,26 +20,12 @@ else
     echo "Tapping d12frosted/emacs-plus..."
     brew tap d12frosted/emacs-plus
 fi
-if [ -f "${HOME}/.ssh/config" ]; then
-    cp -H "${HOME}/.ssh/config" "${HOME}/.ssh/config.temp"
-    rm "${HOME}/.ssh/config"
-    mv "${HOME}/.ssh/config.temp" "${HOME}/.ssh/config"
-fi
 if [ -d "${HOME}/conf" ]; then
     echo "~/conf already exists; backing it up to ~/conf.bkp ..."
     cp -r "${HOME}/conf" "${HOME}/conf.bkp"
 fi
 rm -rf "${HOME}/conf"
-git clone github:adamliter/conf.git "${HOME}/conf"
-cd "${HOME}/conf"
-git submodule update --init --remote --recursive
-
-git submodule foreach --recursive \
-  'git checkout \
-  $(git config -f $toplevel/.gitmodules submodule.$name.branch || \
-  echo main)'
-
-cd "${HOME}"
+git clone git@github.com:adamliter/conf.git "${HOME}/conf"
 if xcode-select -p >/dev/null 2>&1; then
     echo "XCode command line tools are already installed ..."
 else
@@ -112,7 +98,6 @@ defaults write org.gpgtools.common DisableKeychain -bool yes
 brew install pre-commit
 brew install reattach-to-user-namespace
 brew install ruff
-ln -sf "${HOME}/conf/ssh/config" "${HOME}/.ssh/config"
 brew install starship
 brew install tinymist
 brew install tmux

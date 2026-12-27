@@ -28,8 +28,6 @@
     interactive = auto
     ui = true
     pager = true
-[alias]
-    pushall = push --recurse-submodule=on-demand
 [diff]
     colorMoved = default
 [diff "pandoc"]

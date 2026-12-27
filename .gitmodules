@@ -1,4 +1,0 @@
-[submodule "ssh"]
-	path = ssh
-	url = algit:ssh.git
-	branch = main
