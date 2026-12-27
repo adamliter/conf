@@ -649,14 +649,6 @@ after it is tangled:
 ln -sf "${HOME}/conf/bash/bashrc" "${HOME}/.bashrc"
 #+end_src
 
-***** Some Ruby stuff
-
-#+begin_src sh
-if command -v rbenv 1>/dev/null 2>&1; then
-    eval "$(rbenv init -)"
-fi
-#+end_src
-
 ***** Symlinking into place
 
 Finally, =~/.bashrc= can be symlinked into the appropriate location,
@@ -2464,10 +2456,6 @@ Nothing at the moment.
 ** R
 
 # TODO: figure out bootstrapping R installation
-
-** Ruby
-
-# TODO: figure out bootstrapping Ruby installation
 
 ** TeX
 
