@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+set -o errexit
+set -o nounset
+set -o pipefail
+
+cd "$(dirname "$0")/.."
+
+if ! command -v brew >/dev/null 2>&1; then
+    exit 0
+fi
+
+export HOMEBREW_NO_AUTO_UPDATE=1
+export HOMEBREW_NO_ENV_HINTS=1
+status=0
+
+if ! missing="$(brew bundle check --no-upgrade --verbose --file=Brewfile 2>&1)"; then
+    list="$(echo "${missing}" | sed -n 's/^→ /  /p')"
+    if [ -n "${list}" ]; then
+        echo "In the Brewfile but not installed:"
+        echo "${list}"
+    else
+        echo "brew bundle check failed:"
+        echo "${missing}" | sed 's/^/  /'
+    fi
+    status=1
+fi
+
+# Everything before the "brew cleanup" section is the list of extra packages.
+extra="$(brew bundle cleanup --file=Brewfile --formula --cask --tap 2>&1 \
+    | sed -e '/^Would `brew cleanup`/,$d' -e '/^Run `brew bundle cleanup/d' || true)"
+
+if grep -q -E '^(Error|Warning):' <<<"${extra}"; then
+    echo "brew bundle cleanup failed:"
+    echo "${extra}" | sed 's/^/  /'
+    status=1
+elif [ -n "${extra}" ]; then
+    echo "Installed on request but not in the Brewfile:"
+    echo "${extra}" | sed 's/^/  /'
+    status=1
+fi
+
+# Taps outside homebrew/core need brew trust. A tap counts as trusted when it
+# is, or when the formula from it is.
+trusted="$(brew trust --json=v1 2>/dev/null || echo '{}')"
+is_trusted() {
+    jq -e --arg tap "$1" --arg formula "${2:-}" '
+        ((.taps // []) | index($tap)) != null
+        or ($formula != "" and ((.formulae // []) | index($formula)) != null)
+        or ($formula == "" and ((.formulae // []) | any(startswith($tap + "/"))))' \
+        <<<"${trusted}" >/dev/null
+}
+untrusted=""
+while IFS= read -r tap; do
+    is_trusted "${tap}" || untrusted+="  tap ${tap}"$'\n'
+done < <(sed -n 's/^tap "\([^"]*\)".*/\1/p' Brewfile)
+while IFS= read -r formula; do
+    is_trusted "${formula%/*}" "${formula}" || untrusted+="  formula ${formula}"$'\n'
+done < <(sed -n 's/^brew "\([^"/]*\/[^"/]*\/[^"]*\)".*/\1/p' Brewfile)
+if [ -n "${untrusted}" ]; then
+    echo "In the Brewfile but not trusted (add brew trust to README.org, then run it):"
+    printf '%s' "${untrusted}"
+    status=1
+fi
+
+exit "${status}"

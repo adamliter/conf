@@ -22,7 +22,7 @@ else
     echo "Temporarily adding Homebrew to PATH ..."
     eval "$(/opt/homebrew/bin/brew shellenv)"
 fi
-brew tap d12frosted/emacs-plus
+brew trust d12frosted/emacs-plus
 "${HOME}/conf/scripts/link" apply
 if xcode-select -p >/dev/null 2>&1; then
     echo "XCode command line tools are already installed ..."
@@ -30,16 +30,7 @@ else
     echo "Installing XCode command line tools ..."
     xcode-select --install
 fi
-if [ -f /opt/homebrew/bin/emacs ]; then
-    echo "Emacs was already installed with Homebrew ..."
-else
-    echo "Installing Emacs ..."
-    brew install emacs-plus --with-xwidgets
-fi
-echo "Installing dependencies for Doom Emacs ..."
-brew install git ripgrep
-echo "Installing optional dependencies for Doom Emacs ..."
-brew install coreutils fd
+brew bundle install --no-upgrade --file="${HOME}/conf/Brewfile"
 if [ -x "${HOME}/.emacs.d/bin/doom" ]; then
     echo "Doom Emacs is already installed ..."
 else
@@ -55,8 +46,6 @@ emacs --batch \
   (find-file \"~/conf/README.org\")
   (org-babel-tangle)
   (kill-buffer))"
-brew install aspell
-brew install bash
 if ! grep -q "/opt/homebrew/bin/bash" /etc/shells; then
     echo "Adding Homebrew's bash to possible login shells ..."
     sudo bash -c "echo /opt/homebrew/bin/bash >> /etc/shells"
@@ -69,44 +58,11 @@ else
     echo "Setting shell to Homebrew's bash ..."
     chsh -s /opt/homebrew/bin/bash
 fi
-brew install --cask claude-code
-brew install cmake
-brew install direnv
-brew install editorconfig
-brew install gh
-brew install git-delta
-brew install git-lfs
-brew install glow
-brew install gnupg
-brew install helm
-brew install htop
-brew install jq
-brew install kubernetes-cli
-brew install minikube
-brew install opencode
-brew install pandoc
-brew install pass
-brew install pinentry-mac
 defaults write org.gpgtools.common UseKeychain NO
 defaults write org.gpgtools.common DisableKeychain -bool yes
-brew install pre-commit
-brew install reattach-to-user-namespace
-brew install ruff
-brew install starship
-brew install tinymist
-brew install tmux
-brew install ty
-brew install wget
-brew install yq
-brew install node
-brew install nodenv
 echo "Installing @commitlint/{cli,config-conventional} globally ..."
 npm install -g @commitlint/{cli,config-conventional}
 echo "Installing node package claude-agent-acp globally ..."
 npm install -g @agentclientprotocol/claude-agent-acp
-brew install uv
-brew install rustup
 # Make sure rust-analyzer is installed for LSP
 rustup component add rust-analyzer
-brew install --cask ghostty
-brew install --cask font-monaspace font-monaspace-nf
