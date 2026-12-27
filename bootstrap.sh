@@ -23,6 +23,7 @@ else
     eval "$(/opt/homebrew/bin/brew shellenv)"
 fi
 brew tap d12frosted/emacs-plus
+"${HOME}/conf/scripts/link" apply
 if xcode-select -p >/dev/null 2>&1; then
     echo "XCode command line tools are already installed ..."
 else
@@ -35,11 +36,6 @@ else
     echo "Installing Emacs ..."
     brew install emacs-plus --with-xwidgets
 fi
-if [ -e "${HOME}/.doom.d" ] && [ ! -L "${HOME}/.doom.d" ]; then
-    echo "~/.doom.d exists and is not a symlink; move it out of the way and rerun." >&2
-    exit 1
-fi
-ln -sfn "${HOME}/conf/doom.d" "${HOME}/.doom.d"
 echo "Installing dependencies for Doom Emacs ..."
 brew install git ripgrep
 echo "Installing optional dependencies for Doom Emacs ..."
@@ -59,7 +55,6 @@ emacs --batch \
   (find-file \"~/conf/README.org\")
   (org-babel-tangle)
   (kill-buffer))"
-. "${HOME}/conf/symlink.sh"
 brew install aspell
 brew install bash
 if ! grep -q "/opt/homebrew/bin/bash" /etc/shells; then
@@ -113,10 +108,5 @@ brew install uv
 brew install rustup
 # Make sure rust-analyzer is installed for LSP
 rustup component add rust-analyzer
-if [ -e "${HOME}/bin" ] && [ ! -L "${HOME}/bin" ]; then
-    echo "~/bin exists and is not a symlink; move it out of the way and rerun." >&2
-    exit 1
-fi
-ln -sfn "${HOME}/conf/bin" "${HOME}/bin"
 brew install --cask ghostty
 brew install --cask font-monaspace font-monaspace-nf

@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+set -o errexit
+set -o nounset
+set -o pipefail
+
+mode="${1:-apply}"
+case "${mode}" in
+    apply | check) ;;
+    *)
+        echo "Usage: $0 [apply|check]" >&2
+        exit 2
+        ;;
+esac
+
+# Links always point into ~/conf, even when this runs from another checkout
+# (such as a worktree); the list comes from the checkout this script is in.
+conf="${HOME}/conf"
+list="$(cd "$(dirname "$0")/.." && pwd)/links"
+status=0
+# Every destination in the list, one per line, for the orphan check.
+dests=$'\n'
+
+while IFS= read -r line; do
+    case "${line}" in '' | '#'*) continue ;; esac
+    source="${conf}/${line%% -> *}"
+    dest="${line#* -> }"
+    case "${dest}" in */) dest="${dest}$(basename "${source}")" ;; esac
+    dest="${HOME}/${dest}"
+    dests+="${dest}"$'\n'
+
+    if [ ! -e "${source}" ]; then
+        echo "ERROR: ${source} does not exist (needed for ${dest})"
+        status=1
+        continue
+    fi
+    if [ -L "${dest}" ] && [ "$(readlink "${dest}")" = "${source}" ]; then
+        continue
+    fi
+
+    if [ "${mode}" = check ]; then
+        if [ -L "${dest}" ]; then
+            echo "DRIFT: ${dest} points to $(readlink "${dest}"), not ${source}"
+        elif [ -e "${dest}" ]; then
+            echo "DRIFT: ${dest} is not a symlink"
+        else
+            echo "DRIFT: ${dest} does not exist"
+        fi
+        status=1
+        continue
+    fi
+
+    mkdir -p "$(dirname "${dest}")"
+    if [ -e "${dest}" ] && [ ! -L "${dest}" ]; then
+        backup="${dest}.bkp.$(date +%Y%m%d%H%M%S)"
+        echo "${dest} exists; moving it to ${backup} ..."
+        mv "${dest}" "${backup}"
+    fi
+    ln -sfn "${source}" "${dest}"
+    echo "Linked ${dest} -> ${source}"
+done < "${list}"
+
+# Symlinks into ~/conf that are not in the list (a link whose entry was
+# removed or renamed). Only a few places are searched: ~, ~/.config, and the
+# directory of every destination.
+if [ "${mode}" = check ]; then
+    while IFS= read -r dir; do
+        [ -d "${dir}" ] || continue
+        while IFS= read -r found; do
+            case "$(readlink "${found}")" in
+                "${conf}" | "${conf}"/*) ;;
+                *) continue ;;
+            esac
+            case "${dests}" in
+                *$'\n'"${found}"$'\n'*) ;;
+                *)
+                    echo "DRIFT: ${found} points into ${conf} but is not in links"
+                    status=1
+                    ;;
+            esac
+        done < <(find "${dir}" -maxdepth 1 -type l)
+    done < <({
+        echo "${HOME}"
+        echo "${HOME}/.config"
+        while IFS= read -r dest; do
+            [ -z "${dest}" ] || dirname "${dest}"
+        done <<< "${dests}"
+    } | sort -u)
+fi
+
+exit "${status}"
