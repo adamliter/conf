@@ -1,4 +1,0 @@
-# -*- mode: yaml; coding: utf-8; -*-
-auto_activate_base: false
-channels:
-  - defaults

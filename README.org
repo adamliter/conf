@@ -773,17 +773,6 @@ mkdir -p "${HOME}/.config/direnv"
 ln -sf "${HOME}/conf/direnv/direnv.toml" "${HOME}/.config/direnv/direnv.toml"
 #+end_src
 
-** dvc
-
-*** Installation
-:PROPERTIES:
-:header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
-:END:
-
-#+begin_src sh
-brew install dvc
-#+end_src
-
 ** editorconfig
 
 *** Installation
@@ -1702,37 +1691,6 @@ brew install jq
 brew install kubernetes-cli
 #+end_src
 
-** lab
-
-*** Installation
-:PROPERTIES:
-:header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
-:END:
-
-#+begin_src sh
-brew install lab
-#+end_src
-
-*** Configuration
-:PROPERTIES:
-:header-args:conf-toml: :eval no :exports code :tangle "~/conf/lab/lab.toml" :mkdirp yes :padline no
-:END:
-
-#+begin_src conf-toml
-# -*- mode: conf-toml; coding: utf-8; -*-
-[core]
-  host = "https://gitlab.com"
-  load_token = # TODO: set up load_token with pass
-  user = "adam.liter"
-#+end_src
-
-Symlink it into place:
-
-#+begin_src sh :eval no :exports code :tangle symlink.sh :shebang "#!/usr/bin/env bash" :padline no
-mkdir -p ~/.config/lab
-ln -sf "${HOME}/conf/lab/lab.toml" "${HOME}/.config/lab/lab.toml"
-#+end_src
-
 ** minikube
 
 *** Installation
@@ -2209,17 +2167,6 @@ appropriate location.
 ln -sf "${HOME}/conf/tmux/tmux.conf" "${HOME}/.tmux.conf"
 #+end_src
 
-** trivy
-
-*** Installation
-:PROPERTIES:
-:header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
-:END:
-
-#+begin_src sh
-brew install trivy
-#+end_src
-
 ** ty
 
 *** Installation
@@ -2331,36 +2278,6 @@ ln -sn "${HOME}/conf/org" "${HOME}/org"
 #+end_src
 
 ** Python
-
-*** conda
-
-**** Installation
-:PROPERTIES:
-:header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
-:END:
-
-# TODO: figure out bootstrapping conda installation
-
-**** Configuration
-:PROPERTIES:
-:header-args:yaml: :eval no :exports code :tangle ~/conf/conda/condarc :mkdirp yes :padline no
-:END:
-
-[[https://stackoverflow.com/a/58045893][This answer]] to [[https://stackoverflow.com/q/58044214][Installing anaconda with pyenv, unable to configure
-  virtual environment]] is helpful for installing conda alongside pyenv.
-
-#+begin_src yaml
-# -*- mode: yaml; coding: utf-8; -*-
-auto_activate_base: false
-channels:
-  - defaults
-#+end_src
-
-Symlink the configuration file into the appropriate location:
-
-#+begin_src sh :eval no :exports code :tangle symlink.sh :shebang "#!/usr/bin/env bash" :padline no
-ln -sf "${HOME}/conf/conda/condarc" "${HOME}/.condarc"
-#+end_src
 
 *** uv
 :PROPERTIES:

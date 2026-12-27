@@ -92,7 +92,6 @@ fi
 brew install --cask claude-code
 brew install cmake
 brew install direnv
-brew install dvc
 brew install editorconfig
 brew install git-delta
 brew install git-lfs
@@ -103,7 +102,6 @@ brew install htop
 brew install hub
 brew install jq
 brew install kubernetes-cli
-brew install lab
 brew install minikube
 brew install opencode
 brew install pandoc
@@ -118,7 +116,6 @@ ln -sf "${HOME}/conf/ssh/config" "${HOME}/.ssh/config"
 brew install starship
 brew install tinymist
 brew install tmux
-brew install trivy
 brew install ty
 brew install wget
 brew install yq
