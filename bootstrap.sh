@@ -9,45 +9,16 @@ set -o nounset
 # Trace what gets executed (for debugging)
 #set -o xtrace
 cd "${HOME}"
-if [[ $OSTYPE == darwin* ]]; then
-    BASH_OS_TYPE='macOS'
-elif [[ $OSTYPE == linux-gnu ]]; then
-    BASH_OS_TYPE='Linux'
-    echo "This bootstrapping script does not currently support Linux ..."
-    exit 1
-elif [[ '$OS' == Windows* ]]; then
-    BASH_OS_TYPE='Windows'
-    echo "This bootstrapping script does not currently support Windows ..."
-    exit 1
+if type brew >/dev/null 2>&1; then
+    echo "Homebrew is already installed ..."
 else
-    BASH_OS_TYPE='Unknown'
-    echo "Unknown operating system ..."
-    exit 1
-fi
-
-if [[ $BASH_OS_TYPE == 'macOS' ]]; then
-    if [[ $(uname -m) == arm* ]]; then
-        MAC_OS_TYPE='apple-silicon'
-    elif [[ $(uname -m) == x86_64 ]]; then
-        MAC_OS_TYPE='intel'
-    else
-        MAC_OS_TYPE='Unknown'
-    fi
-fi
-if [[ $BASH_OS_TYPE == macOS ]]; then
-    if type brew >/dev/null 2>&1; then
-        echo "Homebrew is already installed ..."
-    else
-        echo "Installing Homebrew ..."
-        /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-        echo "Homebrew was successfully installed ..."
-        if [[ $MAC_OS_TYPE == 'apple-silicon' ]]; then
-            echo "Temporarily adding Homebrew to PATH for Apple Silicon Mac ..."
-            eval $(/opt/homebrew/bin/brew shellenv)
-        fi
-        echo "Tapping d12frosted/emacs-plus..."
-        brew tap d12frosted/emacs-plus
-    fi
+    echo "Installing Homebrew ..."
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    echo "Homebrew was successfully installed ..."
+    echo "Temporarily adding Homebrew to PATH ..."
+    eval "$(/opt/homebrew/bin/brew shellenv)"
+    echo "Tapping d12frosted/emacs-plus..."
+    brew tap d12frosted/emacs-plus
 fi
 if [ -f "${HOME}/.ssh/config" ]; then
     cp -H "${HOME}/.ssh/config" "${HOME}/.ssh/config.temp"
@@ -69,22 +40,17 @@ git submodule foreach --recursive \
   echo main)'
 
 cd "${HOME}"
-if [[ $BASH_OS_TYPE == macOS ]]; then
-    if xcode-select -p >/dev/null 2>&1; then
-        echo "XCode command line tools are already installed ..."
-    else
-        echo "Installing XCode command line tools ..."
-        xcode-select --install
-    fi
+if xcode-select -p >/dev/null 2>&1; then
+    echo "XCode command line tools are already installed ..."
+else
+    echo "Installing XCode command line tools ..."
+    xcode-select --install
 fi
-if [[ $BASH_OS_TYPE == macOS ]]; then
-    if ([[ $MAC_OS_TYPE == 'apple-silicon' ]] && [ -f /opt/homebrew/bin/emacs ]) \
-        || ([[ $MAC_OS_TYPE == 'intel' ]] && [ -f /usr/local/bin/emacs ]); then
-        echo "Emacs was already installed with Homebrew ..."
-    else
-        echo "Installing Emacs ..."
-        brew install emacs-plus --with-xwidgets
-    fi
+if [ -f /opt/homebrew/bin/emacs ]; then
+    echo "Emacs was already installed with Homebrew ..."
+else
+    echo "Installing Emacs ..."
+    brew install emacs-plus --with-xwidgets
 fi
 rm -rf "${HOME}/.doom.d"
 ln -sn "${HOME}/conf/doom.d" "${HOME}/.doom.d"
@@ -92,13 +58,9 @@ if ~/.emacs.d/bin/doom >/dev/null 2>&1; then
     echo "Doom Emacs is arleady installed ..."
 else
     echo "Installing dependencies for Doom Emacs ..."
-    if [[ $BASH_OS_TYPE == macOS ]]; then
-        brew install git ripgrep
-    fi
+    brew install git ripgrep
     echo "Installing optional dependencies for Doom Emacs ..."
-    if [[ $BASH_OS_TYPE == macOS ]]; then
-        brew install coreutils fd
-    fi
+    brew install coreutils fd
     echo "Cloning the doomemacs repository ..."
     git clone https://github.com/doomemacs/doomemacs ~/.emacs.d
     echo "Installing Doom Emacs ..."
@@ -114,32 +76,18 @@ emacs --batch \
   (kill-buffer))"
 . "${HOME}/conf/symlink.sh"
 brew install aspell
-if [[ $BASH_OS_TYPE == macOS ]]; then
-    brew install bash
-    if ([[ $MAC_OS_TYPE == 'apple-silicon' ]] && ! grep -q "/opt/homebrew/bin/bash" /etc/shells) \
-        || ([[ $MAC_OS_TYPE == 'intel' ]] && ! grep -q "/usr/local/bin/bash" /etc/shells); then
-        echo "Adding Homebrew's bash to possible login shells ..."
-        if [[ $MAC_OS_TYPE == 'apple-silicon' ]]; then
-            sudo bash -c "echo /opt/homebrew/bin/bash >> /etc/shells"
-        fi
-        if [[ $MAC_OS_TYPE == 'intel' ]]; then
-            sudo bash -c "echo /usr/local/bin/bash >> /etc/shells"
-        fi
-    else
-        echo "Homebrew's bash is already a possible login shell ..."
-    fi
-    if ([[ $MAC_OS_TYPE == 'apple-silicon' ]] && [ $SHELL == "/opt/homebrew/bin/bash" ]) \
-        || ([[ $MAC_OS_TYPE == 'intel' ]] && [ $SHELL == "/usr/local/bin/bash" ]); then
-        echo "Shell is already set to Homebrew's bash ..."
-    else
-        echo "Setting shell to Homebrew's bash ..."
-        if [[ $MAC_OS_TYPE == 'apple-silicon' ]]; then
-            chsh -s /opt/homebrew/bin/bash
-        fi
-        if [[ $MAC_OS_TYPE == 'intel' ]]; then
-            chsh -s /usr/local/bin/bash
-        fi
-    fi
+brew install bash
+if ! grep -q "/opt/homebrew/bin/bash" /etc/shells; then
+    echo "Adding Homebrew's bash to possible login shells ..."
+    sudo bash -c "echo /opt/homebrew/bin/bash >> /etc/shells"
+else
+    echo "Homebrew's bash is already a possible login shell ..."
+fi
+if [ "${SHELL}" == "/opt/homebrew/bin/bash" ]; then
+    echo "Shell is already set to Homebrew's bash ..."
+else
+    echo "Setting shell to Homebrew's bash ..."
+    chsh -s /opt/homebrew/bin/bash
 fi
 ln -sf "${HOME}/conf/bash/bashrc" "${HOME}/.bashrc"
 brew install --cask claude-code
