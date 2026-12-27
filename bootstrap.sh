@@ -125,8 +125,6 @@ echo "Installing @commitlint/{cli,config-conventional} globally ..."
 npm install -g @commitlint/{cli,config-conventional}
 echo "Installing node package claude-agent-acp globally ..."
 npm install -g @agentclientprotocol/claude-agent-acp
-rm -rf "${HOME}/org"
-ln -sn "${HOME}/conf/org" "${HOME}/org"
 brew install uv
 brew install rustup
 # Make sure rust-analyzer is installed for LSP

@@ -2336,18 +2336,10 @@ npm install -g @agentclientprotocol/claude-agent-acp
 #+end_src
 
 ** org
-:PROPERTIES:
-:header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
-:END:
 
-My default directory for =org= files is a submodule of this repository
-and thus needs to be symlinked into the location of ~org-directory~,
-whose value I've set to =~/org= in =.doom.d/config.el=.
-
-#+begin_src sh
-rm -rf "${HOME}/org"
-ln -sn "${HOME}/conf/org" "${HOME}/org"
-#+end_src
+My =org= files are kept in their own repository, which is not part of this
+one. It lives at =~/org=, which is the value of ~org-directory~ in
+=.doom.d/config.el=.
 
 ** Python
 
