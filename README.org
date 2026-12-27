@@ -51,7 +51,7 @@ so no SSH configuration file is needed for this.
 :END:
 
 To bootstrap the setup of a new machine, clone this repository into
-=~/conf= and run the =bootstrap.sh= script, described [[bootstrap-script-explanation][below]]:
+=~/conf= and run the =bootstrap.sh= script, described [[*=bootstrap.sh=][below]]:
 
 #+begin_src sh
 git clone git@github.com:adamliter/conf.git ~/conf
@@ -1010,6 +1010,7 @@ This sets up some defaults for displaying color with =git=.
 #+end_src
 
 ***** =[diff]=
+<<git-config-diff>>
 
 The following sets up a =diff= driver called =pandoc= for diffing Word
 documents that =git= is tracking. For reference, see /e.g./,
@@ -1112,21 +1113,21 @@ git/gitconfig -> .gitconfig
 :END:
 
 A good reference for all sorts of patterns that =git= ought to ignore is
-[[https://github.com/github/gitignore][=github/gitingore=]].
+[[https://github.com/github/gitignore][=github/gitignore=]].
 
 The following things are things that I have =git= ignore by default
 globally.
 
 ***** macOS
 
-Some stuff to ignore on macOS, taken from [[gh-gitignore-mac][=github/gitignore=]]. However, I
+Some stuff to ignore on macOS, taken from [[https://github.com/github/gitignore/blob/main/Global/macOS.gitignore][=github/gitignore=]]. However, I
 haven't added the Icon ignore pattern because [[https://superuser.com/a/298798/756208][it needs to end with a
-carriage return]], and I have Emacs set up to trim trailing white
-space. I'd rather not disable that for this document just to be able to
-add this ignore pattern, since it is a pretty uncommon pattern and
-largely only occurs in the top-level directories of the folders
-associated with services like Dropbox or Google Drive (I don't generally
-change/set a directory's icon).
+carriage return]], and I have Emacs set up to trim trailing white space.
+I'd rather not disable that for this document just to be able to add
+this ignore pattern, since it is a pretty uncommon pattern and largely
+only occurs in the top-level directories of the folders associated with
+services like Dropbox or Google Drive (I don't generally change/set a
+directory's icon).
 
 #+begin_src gitignore
 # -*- mode: gitignore; coding: utf-8 -*-
@@ -1157,7 +1158,7 @@ Temporary Items
 ***** Linux
 
 The following is stuff to ignore on Linux, taken from
-[[gh-gitignore-linux][=github/gitignore=]].
+[[https://github.com/github/gitignore/blob/main/Global/Linux.gitignore][=github/gitignore=]].
 
 #+begin_src gitignore
 # temporary files which can be created if a
@@ -1178,7 +1179,7 @@ The following is stuff to ignore on Linux, taken from
 ***** Windows
 
 The following is stuff to ignore in Windows, taken from
-[[gh-gitignore-windows][=github/gitingore=]].
+[[https://github.com/github/gitignore/blob/main/Global/Windows.gitignore][=github/gitignore=]].
 
 #+begin_src gitignore
 # Windows image file caches
@@ -1206,7 +1207,7 @@ $RECYCLE.BIN/
 
 ***** Emacs
 
-The following is Emacs stuff to ignore, taken from [[gh-gitignore-emacs][=github/gitignore=]].
+The following is Emacs stuff to ignore, taken from [[https://github.com/github/gitignore/blob/main/Global/Emacs.gitignore][=github/gitignore=]].
 
 #+begin_src gitignore
 ,*~
@@ -1258,7 +1259,7 @@ flycheck_*.el
 ***** TeX
 
 The following is stuff to ignore for (La)TeX, taken from
-[[gh-gitignore-tex][=github/gitignore=]].
+[[https://github.com/github/gitignore/blob/main/TeX.gitignore][=github/gitignore=]].
 
 #+begin_src gitignore
 ## Core latex/pdflatex auxiliary files:
@@ -1483,7 +1484,7 @@ TSWLatexianTemp*
 ***** Python
 
 The following is stuff to ignore for Python, taken from
-[[gh-gitignore-python][=github/gitignore=]].
+[[https://github.com/github/gitignore/blob/main/Python.gitignore][=github/gitignore=]].
 
 #+begin_src gitignore
 # Byte-compiled / optimized / DLL files
@@ -1588,7 +1589,7 @@ ENV/
 
 ***** R
 
-The following is stuff to ignore for R, taken from [[gh-gitignore-r][=github/gitignore=]].
+The following is stuff to ignore for R, taken from [[https://github.com/github/gitignore/blob/main/R.gitignore][=github/gitignore=]].
 
 #+begin_src gitignore
 # History files
@@ -2180,7 +2181,7 @@ set-option -g default-terminal "xterm-256color"
 #+end_src
 
 The following ensures that the macOS pasteboard is available in =tmux=
-sessions. See [[tmux-macos-pasteboard][the Github repository]] for more information.
+sessions. See [[https://github.com/ChrisJohnsen/tmux-MacOSX-pasteboard][the Github repository]] for more information.
 
 #+begin_src conf-unix :tangle (when (eq system-type 'darwin) "~/conf/tmux/tmux.conf")
 set-option -g default-command "reattach-to-user-namespace -l $SHELL"
