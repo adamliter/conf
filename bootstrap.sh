@@ -93,13 +93,13 @@ brew install --cask claude-code
 brew install cmake
 brew install direnv
 brew install editorconfig
+brew install gh
 brew install git-delta
 brew install git-lfs
 brew install glow
 brew install gnupg
 brew install helm
 brew install htop
-brew install hub
 brew install jq
 brew install kubernetes-cli
 brew install minikube
