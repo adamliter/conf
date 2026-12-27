@@ -9,6 +9,11 @@
 *~
 \#*.*\#
 
+# ----------------------------------------------------------------------
+# Never track Claude Code's state file (it holds account identifiers)
+# ----------------------------------------------------------------------
+claude/claude.json*
+
 # Local Variables:
 # mode: conf
 # coding: utf-8

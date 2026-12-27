@@ -2,8 +2,6 @@
 ln -sf "${HOME}/conf/bash/bash_profile" "${HOME}/.bash_profile"
 ln -sf "${HOME}/conf/bash/bashrc" "${HOME}/.bashrc"
 ln -sf "${HOME}/conf/bash/profile" "${HOME}/.profile"
-mkdir -p "${HOME}/.claude"
-ln -sf "${HOME}/conf/claude/settings.json" "${HOME}/.claude/settings.json"
 mkdir -p "${HOME}/.config/direnv"
 ln -sf "${HOME}/conf/direnv/direnv.toml" "${HOME}/.config/direnv/direnv.toml"
 mkdir -p "${HOME}/.config/emacs-plus"

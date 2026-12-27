@@ -835,12 +835,11 @@ brew install --cask claude-code
 }
 #+end_src
 
-Symlink it into place:
-
-#+begin_src sh :eval no :exports code :tangle symlink.sh :shebang "#!/usr/bin/env/bash" :padline no
-mkdir -p "${HOME}/.claude"
-ln -sf "${HOME}/conf/claude/settings.json" "${HOME}/.claude/settings.json"
-#+end_src
+This file is not symlinked to =~/.claude/settings.json=. Claude Code and
+other tools write to the live file (hooks, the status line, the model,
+the theme), so a symlink puts that machine state into this repository.
+Neither is =~/.claude.json=, which holds account identifiers and other
+state and must never be tracked.
 
 ** cmake
 
