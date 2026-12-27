@@ -550,11 +550,6 @@ fi
 Auto completion for things installed with Homebrew:
 
 #+begin_src sh
-if [ -d /usr/local/etc/bash_completion.d ]; then
-    for f in /usr/local/etc/bash_completion.d/*; do
-        . "${f}"
-    done
-fi
 if [ -d /opt/homebrew/etc/bash_completion.d ]; then
     for f in /opt/homebrew/etc/bash_completion.d/*; do
         . "${f}"
@@ -562,12 +557,10 @@ if [ -d /opt/homebrew/etc/bash_completion.d ]; then
 fi
 #+end_src
 
-Tab auto completion for =pass=:
+Tab auto completion for =pass= (the =_pass= function itself comes from the
+Homebrew completion directory above):
 
 #+begin_src sh
-if [ -f /usr/local/etc/bash_completion.d/pass ]; then
-    source /usr/local/etc/bash_completion.d/pass
-fi
 # personal completion
 _ppass(){
     PASSWORD_STORE_DIR=~/.password-store/personal/ _pass
@@ -683,8 +676,8 @@ environment variables.
 
 #+begin_src sh
 # -*- mode: sh; fill-column: 72; coding: utf-8 -*-
-if [[ $OSTYPE == darwin* ]] && [[ $(uname -m) == arm64 ]]; then
-    eval $(/opt/homebrew/bin/brew shellenv)
+if [ -x /opt/homebrew/bin/brew ]; then
+    eval "$(/opt/homebrew/bin/brew shellenv)"
 fi
 if [[ ":${PATH}:" != *":${HOME}/bin:"* ]] && [ -d "${HOME}/bin" ]; then
     export PATH="${HOME}/bin:${PATH}"
@@ -699,10 +692,8 @@ fi
 if [ -f "${HOME}/bin/ec" ]; then
     export EDITOR=ec
 else
-    if [ -f /usr/local/bin/emacs ]; then
-        export EDITOR=/usr/local/bin/emacs
-    elif [ -f /opt/homebrew/bin/emacs ]; then
-         export EDITOR=/opt/homebrew/bin/emacs
+    if [ -f /opt/homebrew/bin/emacs ]; then
+        export EDITOR=/opt/homebrew/bin/emacs
     else
         export EDITOR=emacs
     fi

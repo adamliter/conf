@@ -72,18 +72,10 @@ alias gss='git stash save'
 if command -v kubectl 1>/dev/null 2>&1; then
     alias k='kubectl'
 fi
-if [ -d /usr/local/etc/bash_completion.d ]; then
-    for f in /usr/local/etc/bash_completion.d/*; do
-        . "${f}"
-    done
-fi
 if [ -d /opt/homebrew/etc/bash_completion.d ]; then
     for f in /opt/homebrew/etc/bash_completion.d/*; do
         . "${f}"
     done
-fi
-if [ -f /usr/local/etc/bash_completion.d/pass ]; then
-    source /usr/local/etc/bash_completion.d/pass
 fi
 # personal completion
 _ppass(){
