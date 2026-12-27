@@ -1,0 +1,13 @@
+[settings]
+# Always use the Homebrew uv; see the README.
+disable_tools = ["uv"]
+
+[tools]
+# Pinned, like the other global tools; bump deliberately (mise ls-remote go).
+go = "1.27.5"
+# Pinned, not "lts": the global npm packages live in the prefix of one
+# Node version, so a move to a newer one would lose them. Repositories
+# that declare a version override it.
+node = "26.15.0"
+# The Markdown language server for Doom. Pinned, like the others.
+"github:artempyanykh/marksman" = "2026-02-08"

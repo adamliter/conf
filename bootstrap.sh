@@ -58,8 +58,13 @@ else
     echo "Setting shell to Homebrew's bash ..."
     chsh -s /opt/homebrew/bin/bash
 fi
+mise install github:artempyanykh/marksman
 defaults write org.gpgtools.common UseKeychain NO
 defaults write org.gpgtools.common DisableKeychain -bool yes
+mise install go
+eval "$(mise env)"
+mise install node
+eval "$(mise env)"
 echo "Installing @commitlint/{cli,config-conventional} globally ..."
 npm install -g @commitlint/{cli,config-conventional}
 echo "Installing node package claude-agent-acp globally ..."

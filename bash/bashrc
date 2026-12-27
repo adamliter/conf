@@ -103,3 +103,10 @@ eval "$(starship init bash)"
 export CLICOLOR=1
 export LSCOLORS=gxBxhxDxfxhxhxhxhxcxcx
 eval "$(direnv hook bash)"
+if command -v mise 1>/dev/null 2>&1; then
+    eval "$(mise activate bash)"
+fi
+if command -v npm 1>/dev/null 2>&1; then
+    NODE_PATH="$(npm root -g)"
+    export NODE_PATH
+fi

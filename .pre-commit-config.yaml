@@ -30,6 +30,6 @@ repos:
         name: commitlint
         language: system
         stages: [commit-msg]
-        entry: commitlint --edit
+        entry: mise exec -- commitlint --edit
         pass_filenames: false
         always_run: true

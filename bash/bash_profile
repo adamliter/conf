@@ -1,4 +1,10 @@
 # -*- mode: sh; fill-column: 72; coding: utf-8 -*-
-if [ -f "${HOME}/.bashrc" ] && [[ $- == *i* ]]; then
-    source "${HOME}/.bashrc"
+if [[ $- == *i* ]]; then
+    # ~/.bashrc sources ~/.profile.
+    [ -f "${HOME}/.bashrc" ] && source "${HOME}/.bashrc"
+elif [ -f "${HOME}/.profile" ]; then
+    # A non-interactive login shell (bash -lc, how Doom and other programs
+    # get their environment) would otherwise skip ~/.profile, because bash
+    # reads ~/.bash_profile instead of it.
+    source "${HOME}/.profile"
 fi

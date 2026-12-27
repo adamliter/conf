@@ -518,8 +518,14 @@ following to the =~/.bash_profile= file:
 
 #+begin_src sh
 # -*- mode: sh; fill-column: 72; coding: utf-8 -*-
-if [ -f "${HOME}/.bashrc" ] && [[ $- == *i* ]]; then
-    source "${HOME}/.bashrc"
+if [[ $- == *i* ]]; then
+    # ~/.bashrc sources ~/.profile.
+    [ -f "${HOME}/.bashrc" ] && source "${HOME}/.bashrc"
+elif [ -f "${HOME}/.profile" ]; then
+    # A non-interactive login shell (bash -lc, how Doom and other programs
+    # get their environment) would otherwise skip ~/.profile, because bash
+    # reads ~/.bash_profile instead of it.
+    source "${HOME}/.profile"
 fi
 #+end_src
 
@@ -762,6 +768,22 @@ export LSCOLORS=gxBxhxDxfxhxhxhxhxcxcx
 eval "$(direnv hook bash)"
 #+end_src
 
+***** mise
+
+Activate [[*mise][=mise=]], which puts the tool versions that the current directory
+asks for on =PATH=. =NODE_PATH= is set afterwards, since it depends on which
+Node is active.
+
+#+begin_src sh
+if command -v mise 1>/dev/null 2>&1; then
+    eval "$(mise activate bash)"
+fi
+if command -v npm 1>/dev/null 2>&1; then
+    NODE_PATH="$(npm root -g)"
+    export NODE_PATH
+fi
+#+end_src
+
 ***** Symlinking into place
 
 Finally, =~/.bashrc= can be symlinked into the appropriate location,
@@ -806,11 +828,16 @@ fi
 export ALTERNATE_EDITOR=""
 
 # ----------------------------------------------------------------------
-# Node stuff
+# Tools
 # ----------------------------------------------------------------------
-if command -v npm 1>/dev/null 2>&1; then
-    NODE_PATH="$(npm root -g)"
-    export NODE_PATH
+if [[ ":${PATH}:" != *":${HOME}/.local/bin:"* ]] && [ -d "${HOME}/.local/bin" ]; then
+    export PATH="${HOME}/.local/bin:${PATH}"
+fi
+# mise's shims, for programs that do not run `mise activate' (Emacs started
+# from the Dock, Doom's login shell). In a terminal, `mise activate' in
+# ~/.bashrc puts the real tool directories ahead of them.
+if [[ ":${PATH}:" != *":${HOME}/.local/share/mise/shims:"* ]] && [ -d "${HOME}/.local/share/mise/shims" ]; then
+    export PATH="${HOME}/.local/share/mise/shims:${PATH}"
 fi
 
 # ----------------------------------------------------------------------
@@ -1983,6 +2010,68 @@ brew "lychee"
 brew "minikube"
 #+end_src
 
+** mise
+
+[[https://mise.jdx.dev/][=mise=]] manages tool versions: the global Node and Go here, and whatever
+a project declares in its own =mise.toml=. Shell activation is configured
+in the =.bashrc= section.
+
+*** Installation
+:PROPERTIES:
+:header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+:END:
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "mise"
+#+end_src
+
+*** Configuration
+
+The global configuration is tracked in =mise/config.toml= and linked to
+=~/.config/mise/config.toml=. It holds the global tool versions (Go and
+Node, installed by their own sections) and one setting.
+
+=marksman=, the language server for Doom's =markdown= module, is a global
+tool here too. Homebrew's formula depends on =dotnet=, while the release
+asset that mise's =github:= backend downloads is a single binary.
+
+=disable_tools = ["uv"]= makes mise ignore =uv= everywhere, so that the
+Homebrew =uv= is always the one that runs, even inside a project that
+declares its own. The cost is that mise never installs =uv= for such a
+project; Homebrew provides it.
+
+=node= is pinned to an exact version. To move to another one, change it
+here, run =mise install=, and install the global npm packages again for
+the new version.
+
+Because =mise use --global= writes to this file, the tool versions are set
+here and not on the command line. The symlinks step links the file
+before any section that runs =mise install=:
+
+#+begin_src text :eval no :exports code :tangle links :padline no
+mise/config.toml -> .config/mise/config.toml
+#+end_src
+
+#+begin_src toml :eval no :exports code :tangle ~/conf/mise/config.toml :mkdirp yes :padline no
+[settings]
+# Always use the Homebrew uv; see the README.
+disable_tools = ["uv"]
+
+[tools]
+# Pinned, like the other global tools; bump deliberately (mise ls-remote go).
+go = "1.27.5"
+# Pinned, not "lts": the global npm packages live in the prefix of one
+# Node version, so a move to a newer one would lose them. Repositories
+# that declare a version override it.
+node = "26.15.0"
+# The Markdown language server for Doom. Pinned, like the others.
+"github:artempyanykh/marksman" = "2026-02-08"
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+mise install github:artempyanykh/marksman
+#+end_src
+
 ** neovim
 
 Only the editor is installed here; its configuration is not tracked.
@@ -2566,12 +2655,18 @@ brew "zola"
 
 ** Go
 
-The Go toolchain.
+The Go toolchain is installed by [[*mise][=mise=]], at the version pinned in
+=mise/config.toml=. =mise env= puts it on =PATH= for the rest of the bootstrap
+script, since =mise activate= only runs in interactive shells.
 
 *** Installation
+:PROPERTIES:
+:header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+:END:
 
-#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
-brew "go"
+#+begin_src sh
+mise install go
+eval "$(mise env)"
 #+end_src
 
 ** NodeJS
@@ -2583,8 +2678,13 @@ brew "go"
 :header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
 :END:
 
-#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
-brew "node"
+Node is installed by [[*mise][=mise=]], at the version pinned in =mise/config.toml=.
+=mise env= puts it on =PATH= for the rest of the bootstrap script, so that
+the global packages below are installed into it.
+
+#+begin_src sh
+mise install node
+eval "$(mise env)"
 #+end_src
 
 **** Configuration
@@ -2602,17 +2702,6 @@ Symlink it into place:
 
 #+begin_src text :eval no :exports code :tangle links :padline no
 npm/npmrc -> .npmrc
-#+end_src
-
-*** nodenv
-
-**** Installation
-:PROPERTIES:
-:header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
-:END:
-
-#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
-brew "nodenv"
 #+end_src
 
 *** node packages

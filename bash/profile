@@ -24,11 +24,16 @@ fi
 export ALTERNATE_EDITOR=""
 
 # ----------------------------------------------------------------------
-# Node stuff
+# Tools
 # ----------------------------------------------------------------------
-if command -v npm 1>/dev/null 2>&1; then
-    NODE_PATH="$(npm root -g)"
-    export NODE_PATH
+if [[ ":${PATH}:" != *":${HOME}/.local/bin:"* ]] && [ -d "${HOME}/.local/bin" ]; then
+    export PATH="${HOME}/.local/bin:${PATH}"
+fi
+# mise's shims, for programs that do not run `mise activate' (Emacs started
+# from the Dock, Doom's login shell). In a terminal, `mise activate' in
+# ~/.bashrc puts the real tool directories ahead of them.
+if [[ ":${PATH}:" != *":${HOME}/.local/share/mise/shims:"* ]] && [ -d "${HOME}/.local/share/mise/shims" ]; then
+    export PATH="${HOME}/.local/share/mise/shims:${PATH}"
 fi
 
 # ----------------------------------------------------------------------
