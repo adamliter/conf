@@ -605,7 +605,7 @@ which Emacs does not start.
 My Doom configuration is linked into place (see /Symlinks/ above):
 
 #+begin_src text :eval no :exports code :tangle links :padline no
-doom.d -> .doom.d
+doom -> .config/doom
 #+end_src
 
 Doom's dependencies (=git= and =ripgrep=) and optional dependencies
@@ -632,15 +632,34 @@ brew "pkgconf"
 Next, let's install Doom Emacs itself:
 
 #+begin_src sh
-if [ -x "${HOME}/.emacs.d/bin/doom" ]; then
+if [ -x "${HOME}/.config/emacs/bin/doom" ]; then
     echo "Doom Emacs is already installed ..."
 else
     echo "Cloning the doomemacs repository ..."
-    git clone https://github.com/doomemacs/doomemacs ~/.emacs.d
+    git clone https://github.com/doomemacs/doomemacs ~/.config/emacs
     echo "Installing Doom Emacs ..."
-    ~/.emacs.d/bin/doom install
+    env -i HOME="${HOME}" USER="${USER}" LOGNAME="${LOGNAME:-${USER}}" TERM="${TERM:-dumb}" \
+        SHELL=/opt/homebrew/bin/bash PATH=/usr/bin:/bin:/usr/sbin:/sbin \
+        /opt/homebrew/bin/bash -lc '"${HOME}/.config/emacs/bin/doom" install --force --no-config --no-env --no-install'
 fi
 #+end_src
+
+Doom lives in =~/.config/emacs= and its configuration in =~/.config/doom=.
+Emacs uses =~/.emacs.d= whenever that directory exists, so it must not
+exist.
+
+=doom install= would prompt, create a template config in =~/.config/doom=
+(already linked here), write an environment file, and install every
+package, so those are turned off here and =--force= removes the prompts.
+The packages and the environment file come from =doom sync= afterwards.
+
+Doom records the environment it is run from in
+=~/.config/emacs/.local/etc/init.d/05-doom-env.load.el= and loads it in
+every Emacs session. Running it from a shell with extra variables (such
+as Claude Code's or API keys) copies them into that file, so Doom is run
+here in a clean login shell with only the basic variables set;
+=~/.profile= (read by =~/.bash_profile= even in a non-interactive login
+shell) then provides the same =PATH= as a new terminal.
 
 **** Tangle away
 
@@ -1089,8 +1108,8 @@ export HOMEBREW_NO_AUTO_UPDATE=1
 if [[ ":${PATH}:" != *":${HOME}/bin:"* ]] && [ -d "${HOME}/bin" ]; then
     export PATH="${HOME}/bin:${PATH}"
 fi
-if [[ ":${PATH}:" != *":${HOME}/.emacs.d/bin:"* ]] && [ -d "${HOME}/.emacs.d/bin" ]; then
-    export PATH="${HOME}/.emacs.d/bin:${PATH}"
+if [[ ":${PATH}:" != *":${HOME}/.config/emacs/bin:"* ]] && [ -d "${HOME}/.config/emacs/bin" ]; then
+    export PATH="${HOME}/.config/emacs/bin:${PATH}"
 fi
 
 # ----------------------------------------------------------------------
@@ -3094,7 +3113,7 @@ Protocol.
 
 My =org= files are kept in their own repository, which is not part of this
 one. It lives at =~/org=, which is the value of ~org-directory~ in
-=.doom.d/config.el=.
+=~/.config/doom/config.el=.
 
 ** Python
 
@@ -3853,7 +3872,7 @@ hand_edited=(
     'KeyBindings/*'
     'MailMate/*'
     OpenPGP/gpg.conf
-    'doom.d/*'
+    'doom/*'
 )
 
 is_hand_edited() {

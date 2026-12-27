@@ -15,7 +15,7 @@ hand_edited=(
     'KeyBindings/*'
     'MailMate/*'
     OpenPGP/gpg.conf
-    'doom.d/*'
+    'doom/*'
 )
 
 is_hand_edited() {

@@ -17,7 +17,7 @@ claude/claude.json*
 # ----------------------------------------------------------------------
 # Ignore the file Emacs writes Customize settings to
 # ----------------------------------------------------------------------
-doom.d/custom.el
+doom/custom.el
 
 # Local Variables:
 # mode: conf

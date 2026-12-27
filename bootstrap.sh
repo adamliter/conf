@@ -49,13 +49,15 @@ else
 fi
 brew bundle install --no-upgrade --file="${HOME}/conf/Brewfile" \
     || echo "WARNING: some Brewfile entries were not installed (the App Store applications need the App Store to be signed in); fix them and run bootstrap.sh apply again."
-if [ -x "${HOME}/.emacs.d/bin/doom" ]; then
+if [ -x "${HOME}/.config/emacs/bin/doom" ]; then
     echo "Doom Emacs is already installed ..."
 else
     echo "Cloning the doomemacs repository ..."
-    git clone https://github.com/doomemacs/doomemacs ~/.emacs.d
+    git clone https://github.com/doomemacs/doomemacs ~/.config/emacs
     echo "Installing Doom Emacs ..."
-    ~/.emacs.d/bin/doom install
+    env -i HOME="${HOME}" USER="${USER}" LOGNAME="${LOGNAME:-${USER}}" TERM="${TERM:-dumb}" \
+        SHELL=/opt/homebrew/bin/bash PATH=/usr/bin:/bin:/usr/sbin:/sbin \
+        /opt/homebrew/bin/bash -lc '"${HOME}/.config/emacs/bin/doom" install --force --no-config --no-env --no-install'
 fi
 emacs --batch \
   --eval="(progn

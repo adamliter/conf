@@ -9,8 +9,8 @@ export HOMEBREW_NO_AUTO_UPDATE=1
 if [[ ":${PATH}:" != *":${HOME}/bin:"* ]] && [ -d "${HOME}/bin" ]; then
     export PATH="${HOME}/bin:${PATH}"
 fi
-if [[ ":${PATH}:" != *":${HOME}/.emacs.d/bin:"* ]] && [ -d "${HOME}/.emacs.d/bin" ]; then
-    export PATH="${HOME}/.emacs.d/bin:${PATH}"
+if [[ ":${PATH}:" != *":${HOME}/.config/emacs/bin:"* ]] && [ -d "${HOME}/.config/emacs/bin" ]; then
+    export PATH="${HOME}/.config/emacs/bin:${PATH}"
 fi
 
 # ----------------------------------------------------------------------
