@@ -389,6 +389,17 @@ brew "coreutils"
 brew "fd"
 #+end_src
 
+Doom's =pdf= module compiles its =epdfinfo= server the first time a PDF is
+opened, and again whenever its package is rebuilt. That needs =poppler=
+and a few build tools:
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "poppler"
+brew "autoconf"
+brew "automake"
+brew "pkgconf"
+#+end_src
+
 Next, let's install Doom Emacs itself:
 
 #+begin_src sh
@@ -871,6 +882,16 @@ CMake is needed in order to compile =vterm= for use inside Emacs.
 brew "cmake"
 #+end_src
 
+** codex
+
+OpenAI's coding agent for the terminal.
+
+*** Installation
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "codex"
+#+end_src
+
 ** coreutils
 
 *** Installation
@@ -948,6 +969,16 @@ emacs-plus/build.yml -> .config/emacs-plus/build.yml
 
 =fd= is already installed in the bootstrapping process as an optional
 dependency for Doom Emacs.
+
+** ffmpeg
+
+Converts and records audio and video.
+
+*** Installation
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "ffmpeg"
+#+end_src
 
 ** gh
 
@@ -1824,6 +1855,16 @@ Some useful resources:
 
 # TODO: set up gpg configuration, including pinentry-program
 
+** graphviz
+
+Draws graphs from descriptions in the DOT language.
+
+*** Installation
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "graphviz"
+#+end_src
+
 ** helm
 
 *** Installation
@@ -1833,6 +1874,16 @@ Some useful resources:
 
 #+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
 brew "helm"
+#+end_src
+
+** herdr
+
+An agent multiplexer for the terminal.
+
+*** Installation
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "herdr"
 #+end_src
 
 ** htop
@@ -1863,6 +1914,16 @@ Symlink it into place:
 htop/htoprc -> .config/htop/htoprc
 #+end_src
 
+** imagemagick
+
+Converts and edits images.
+
+*** Installation
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "imagemagick"
+#+end_src
+
 ** jq
 
 *** Installation
@@ -1872,6 +1933,16 @@ htop/htoprc -> .config/htop/htoprc
 
 #+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
 brew "jq"
+#+end_src
+
+** just
+
+A command runner; my projects keep their recipes in a =justfile=.
+
+*** Installation
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "just"
 #+end_src
 
 ** kubernetes-cli
@@ -1885,6 +1956,16 @@ brew "jq"
 brew "kubernetes-cli"
 #+end_src
 
+** lychee
+
+A link checker. I use it to check the links on [[https://adamliter.org][adamliter.org]].
+
+*** Installation
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "lychee"
+#+end_src
+
 ** minikube
 
 *** Installation
@@ -1894,6 +1975,36 @@ brew "kubernetes-cli"
 
 #+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
 brew "minikube"
+#+end_src
+
+** neovim
+
+Only the editor is installed here; its configuration is not tracked.
+
+*** Installation
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "neovim"
+#+end_src
+
+** nushell
+
+A shell that works with structured data.
+
+*** Installation
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "nushell"
+#+end_src
+
+** ocrmypdf
+
+Adds a text layer to scanned PDFs with OCR.
+
+*** Installation
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "ocrmypdf"
 #+end_src
 
 ** opencode
@@ -1988,6 +2099,16 @@ To use =pinentry-mac=, the following line needs to be set in the file
 =pinentry-program $HOMEBREW_PREFIX/bin/pinentry-mac=
 
 This is done above in the section for configuring =gpg=.
+
+** podman
+
+Runs containers without a daemon.
+
+*** Installation
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "podman"
+#+end_src
 
 ** prek
 
@@ -2253,6 +2374,17 @@ And this symlinks the configuration file into the appropriate location.
 starship/starship.toml -> .config/starship.toml
 #+end_src
 
+** tailwindcss
+
+The standalone Tailwind CSS command line tool. I use it to build
+[[https://adamliter.org][adamliter.org]].
+
+*** Installation
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "tailwindcss"
+#+end_src
+
 ** tinymist
 
 *** Installation
@@ -2360,6 +2492,16 @@ tmux/tmux.conf -> .tmux.conf
 brew "ty"
 #+end_src
 
+** typst
+
+A typesetting system. Its language server is [[*tinymist][=tinymist=]].
+
+*** Installation
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "typst"
+#+end_src
+
 ** wget
 
 *** Installation
@@ -2373,6 +2515,16 @@ brew "ty"
 brew "wget"
 #+end_src
 
+** yamllint
+
+A linter for YAML files.
+
+*** Installation
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "yamllint"
+#+end_src
+
 ** yq
 
 *** Installation
@@ -2384,7 +2536,37 @@ brew "wget"
 brew "yq"
 #+end_src
 
+** yt-dlp
+
+Downloads audio and video; the maintained successor to =youtube-dl=.
+
+*** Installation
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "yt-dlp"
+#+end_src
+
+** zola
+
+A static site generator. I use it to build [[https://adamliter.org][adamliter.org]].
+
+*** Installation
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "zola"
+#+end_src
+
 * Programming languages
+
+** Go
+
+The Go toolchain.
+
+*** Installation
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "go"
+#+end_src
 
 ** NodeJS
 
