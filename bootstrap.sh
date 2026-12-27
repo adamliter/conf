@@ -47,7 +47,8 @@ else
     echo "Installing XCode command line tools ..."
     xcode-select --install
 fi
-brew bundle install --no-upgrade --file="${HOME}/conf/Brewfile"
+brew bundle install --no-upgrade --file="${HOME}/conf/Brewfile" \
+    || echo "WARNING: some Brewfile entries were not installed (the App Store applications need the App Store to be signed in); fix them and run bootstrap.sh apply again."
 if [ -x "${HOME}/.emacs.d/bin/doom" ]; then
     echo "Doom Emacs is already installed ..."
 else

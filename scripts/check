@@ -40,5 +40,7 @@ fi
 [ "$(defaults read org.gpgtools.common UseKeychain 2>/dev/null)" = NO ] || drift "GPG Suite UseKeychain is not NO"
 [ "$(defaults read org.gpgtools.common DisableKeychain 2>/dev/null)" = 1 ] || drift "GPG Suite DisableKeychain is not yes"
 run_check "${repo}/scripts/tools" check
+[ -d "${HOME}/Applications/Chrome Apps.localized/Google Meet.app" ] \
+    || warn "the Google Meet web app is not installed (open meet.google.com in Chrome and install it)"
 run_check "${repo}/bin/install-hooks" check "${HOME}/conf"
 exit "${status}"

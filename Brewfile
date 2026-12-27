@@ -57,7 +57,54 @@ brew "yt-dlp"
 brew "zola"
 brew "uv"
 brew "rustup"
+cask "aldente"
+cask "alfred"
+cask "calibre"
+cask "cardhop"
+cask "chatgpt"
+cask "claude"
+cask "discord"
+cask "docker-desktop"
+cask "fantastical"
+cask "firefox"
+cask "flux-app"
+cask "focusrite-control-2"
 cask "ghostty"
+cask "gimp"
+cask "google-chrome"
+cask "google-drive"
+cask "handbrake-app"
+cask "inkscape"
+cask "iterm2@beta"
+cask "libreoffice"
+cask "logitech-g-hub"
+cask "maestral"
+cask "mailmate@beta"
+cask "mattermost"
+cask "praat"
+cask "raspberry-pi-imager"
+cask "rstudio"
+cask "skim"
+cask "slack"
+cask "spotify"
+cask "transmission"
+cask "unicodechecker"
+cask "vlc"
+cask "whatsapp"
+cask "wifiman"
+cask "zoom"
+brew "mas"
+mas "Amazon Kindle", id: 302584613
+mas "Final Cut Pro", id: 424389933
+mas "GarageBand", id: 682658836
+mas "Goodnotes", id: 1444383602
+mas "iMovie", id: 408981434
+mas "Keynote", id: 409183694
+mas "Numbers", id: 409203825
+mas "Pages", id: 409201541
+mas "TestFlight", id: 899247664
+mas "UTC Time", id: 1538245904
+mas "Xcode", id: 497799835
 cask "font-monaspace"
 cask "font-monaspace-nf"
 brew "shellcheck"

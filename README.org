@@ -504,7 +504,8 @@ which would make every run of the bootstrap change the machine. Upgrade
 by hand with =brew upgrade=.
 
 #+begin_src sh
-brew bundle install --no-upgrade --file="${HOME}/conf/Brewfile"
+brew bundle install --no-upgrade --file="${HOME}/conf/Brewfile" \
+    || echo "WARNING: some Brewfile entries were not installed (the App Store applications need the App Store to be signed in); fix them and run bootstrap.sh apply again."
 #+end_src
 
 #+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
@@ -3222,29 +3223,107 @@ prek -C "${dir}" install --scope repo "${missing[@]}"
 
 * Applications and GUIs
 
-# TODO: flesh out this section, and figure out Alfred and iterm2 configs
+Each application is a cask in the =Brewfile=. =bootstrap.sh= installs them
+with =--no-upgrade=, and =scripts/check-brew= does not compare versions, so
+an application that updates itself is not drift. Applications from the
+Mac App Store are listed at the end of this section.
+
+** AlDente
+
+Limits how far the battery charges.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "aldente"
+#+end_src
 
 ** Alfred
 
-** Amphetamine
+Launcher and clipboard history. This is Alfred 6; its settings are not
+tracked here.
 
-** Bartender
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "alfred"
+#+end_src
+
+** calibre
+
+E-book library manager.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "calibre"
+#+end_src
 
 ** Cardhop
 
-** Contexts
+Contacts.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "cardhop"
+#+end_src
+
+** ChatGPT
+
+OpenAI's desktop app.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "chatgpt"
+#+end_src
+
+** Claude
+
+Anthropic's desktop app.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "claude"
+#+end_src
 
 ** Discord
 
-** Dropbox
+Chat.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "discord"
+#+end_src
+
+** Docker Desktop
+
+Containers. See also [[*podman][podman]].
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "docker-desktop"
+#+end_src
 
 ** Fantastical
 
-** Final Cut Pro
+Calendar.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "fantastical"
+#+end_src
 
 ** Firefox
 
-** Flux
+Web browser.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "firefox"
+#+end_src
+
+** f.lux
+
+Warms the display's colors at night.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "flux-app"
+#+end_src
+
+** Focusrite Control 2
+
+Control panel for the Focusrite audio interface.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "focusrite-control-2"
+#+end_src
 
 ** Ghostty
 
@@ -3357,59 +3436,239 @@ Symlink it into place:
 ghostty/config -> .config/ghostty/config
 #+end_src
 
+** GIMP
+
+Image editor.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "gimp"
+#+end_src
+
 ** Google Chrome
+
+Web browser.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "google-chrome"
+#+end_src
 
 ** Google Drive
 
-** Handbrake
+Google Drive for desktop. Its installer also puts the Google Docs,
+Sheets and Slides shortcuts in =/Applications=.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "google-drive"
+#+end_src
+
+** Google Meet
+
+Google Meet is a Chrome web app, which Chrome installs per profile, so
+Homebrew cannot install it. To install it, open [[https://meet.google.com][meet.google.com]] in
+Chrome and choose "Install Google Meet" from the address bar. The check
+only warns when it is missing.
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+[ -d "${HOME}/Applications/Chrome Apps.localized/Google Meet.app" ] \
+    || warn "the Google Meet web app is not installed (open meet.google.com in Chrome and install it)"
+#+end_src
+
+** HandBrake
+
+Video transcoder.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "handbrake-app"
+#+end_src
 
 ** Inkscape
 
+Vector graphics editor.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "inkscape"
+#+end_src
+
 ** iTerm2
+
+Terminal emulator, on its beta channel: the app is set to update to beta
+releases, and the =iterm2@beta= cask installs the same channel on a new
+machine. Homebrew allows only one of =iterm2=, =iterm2@beta= and
+=iterm2@nightly=.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "iterm2@beta"
+#+end_src
 
 ** LibreOffice
 
+Office suite.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "libreoffice"
+#+end_src
+
+** Logitech G HUB
+
+Settings for Logitech devices.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "logitech-g-hub"
+#+end_src
+
 ** Maestral
 
-** Magnet
+Dropbox client. The cask is deprecated, because Maestral is no longer
+developed, so this will need a replacement.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "maestral"
+#+end_src
 
 ** MailMate
 
-** MakeMKV
+Email client, on its beta channel, like iTerm2: =mailmate= is the stable
+release and =mailmate@beta= the beta.
 
-** ownCloud
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "mailmate@beta"
+#+end_src
 
-** Peek
+** Mattermost
 
-** Plex
+Chat.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "mattermost"
+#+end_src
 
 ** Praat
 
-** PsychoPy
+Phonetics.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "praat"
+#+end_src
+
+** Raspberry Pi Imager
+
+Writes operating system images to SD cards.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "raspberry-pi-imager"
+#+end_src
 
 ** RStudio
 
-** Signal
+IDE for R. R itself is not installed by this repository yet.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "rstudio"
+#+end_src
 
 ** Skim
 
+PDF reader.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "skim"
+#+end_src
+
 ** Slack
+
+Chat.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "slack"
+#+end_src
 
 ** Spotify
 
-** Sublime Text
+Music.
 
-** Tor
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "spotify"
+#+end_src
 
 ** Transmission
 
+BitTorrent client.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "transmission"
+#+end_src
+
 ** UnicodeChecker
+
+Looks up Unicode characters.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "unicodechecker"
+#+end_src
 
 ** VLC
 
-** Xcode
+Media player.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "vlc"
+#+end_src
+
+** WhatsApp
+
+Chat.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "whatsapp"
+#+end_src
+
+** WiFiman
+
+Ubiquiti's network tool. The cask is WiFiman Desktop, which is not the
+iPhone app of the same name from the App Store.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "wifiman"
+#+end_src
+
+** Window management
+
+# TODO: explore one of yabai, AeroSpace and OmniWM.
 
 ** Zoom
+
+Video calls.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "zoom"
+#+end_src
+
+** Mac App Store
+
+These applications have no cask. [[https://github.com/mas-cli/mas][=mas=]] installs them from the Mac App
+Store, by the number in each application's App Store link. It can only
+install an application that the Apple ID has already acquired, and the
+App Store has to be signed in first, which is a manual step on a new
+machine.
+
+=brew bundle cleanup= removes App Store applications that are not listed
+here, so =scripts/check-brew= reports one that was installed by hand, like
+a formula.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "mas"
+mas "Amazon Kindle", id: 302584613
+mas "Final Cut Pro", id: 424389933
+mas "GarageBand", id: 682658836
+mas "Goodnotes", id: 1444383602
+mas "iMovie", id: 408981434
+mas "Keynote", id: 409183694
+mas "Numbers", id: 409203825
+mas "Pages", id: 409201541
+mas "TestFlight", id: 899247664
+mas "UTC Time", id: 1538245904
+mas "Xcode", id: 497799835
+#+end_src
 
 * Fonts
 
