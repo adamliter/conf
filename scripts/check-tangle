@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+set -o errexit
+set -o nounset
+set -o pipefail
+
+cd "$(dirname "$0")/.."
+
+# Tracked files that are edited by hand, not tangled. Each entry is a glob
+# pattern in which * also matches a slash.
+hand_edited=(
+    .commitlintrc.yaml
+    .gitignore
+    .pre-commit-config.yaml
+    README.org
+    'KeyBindings/*'
+    'MailMate/*'
+    OpenPGP/gpg.conf
+    'doom.d/*'
+)
+
+is_hand_edited() {
+    local pattern
+    for pattern in "${hand_edited[@]}"; do
+        # shellcheck disable=SC2254
+        case "$1" in ${pattern}) return 0 ;; esac
+    done
+    return 1
+}
+
+snapshot() {
+    git ls-files --cached --others --exclude-standard -z \
+        | while IFS= read -r -d '' file; do
+            if [ -f "${file}" ]; then
+                printf '%s  %s\n' "$(shasum < "${file}" | cut -d' ' -f1)" "${file}"
+            else
+                printf 'removed  %s\n' "${file}"
+            fi
+        done \
+        | sort -k2
+}
+
+before="$(snapshot)"
+
+# Prints the absolute path of every file that tangling produced.
+if ! tangled="$(emacs --batch \
+    --eval="(progn
+  (require 'org)
+  (find-file \"README.org\")
+  (dolist (file (org-babel-tangle))
+    (princ (concat (file-truename file) \"\\n\")))
+  (kill-buffer))" 2>&1)"; then
+    echo "Emacs failed to tangle README.org:"
+    echo "${tangled}" | sed 's/^/  /'
+    exit 1
+fi
+
+after="$(snapshot)"
+
+# diff exits 1 when the snapshots differ, which is not an error here.
+changed="$(diff <(echo "${before}") <(echo "${after}") | sed -n 's/^> [^ ]*  //p' || true)"
+
+if [ -n "${changed}" ]; then
+    echo "Tangling README.org changed these files:"
+    echo "${changed}" | sed 's/^/  /'
+    echo "Stage them and commit again."
+    exit 1
+fi
+
+root="$(pwd -P)"
+orphans=""
+while IFS= read -r -d '' file; do
+    is_hand_edited "${file}" && continue
+    grep -qxF "${root}/${file}" <<<"${tangled}" || orphans+="  ${file}"$'\n'
+done < <(git ls-files -z)
+if [ -n "${orphans}" ]; then
+    echo "Tracked files that README.org does not produce (add a source block for each,"
+    echo "remove it, or list it in hand_edited in README.org):"
+    printf '%s' "${orphans}"
+    exit 1
+fi

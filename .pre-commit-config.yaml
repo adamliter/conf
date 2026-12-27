@@ -1,14 +1,21 @@
 # -*- mode: yaml; coding: utf-8; fill-column: 80; -*-
 ---
+default_install_hook_types: [pre-commit, commit-msg]
 repos:
-  - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.4.0
+  - repo: builtin
     hooks:
       - id: check-yaml
       - id: end-of-file-fixer
       - id: trailing-whitespace
+      - id: detect-private-key
   - repo: local
     hooks:
+      - id: tangle-in-sync
+        name: tangle-in-sync
+        language: system
+        entry: scripts/check-tangle
+        pass_filenames: false
+        always_run: true
       - id: commitlint
         name: commitlint
         language: system

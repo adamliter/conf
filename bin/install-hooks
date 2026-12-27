@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+set -o errexit
+set -o nounset
+set -o pipefail
+
+usage() {
+    echo "usage: install-hooks [apply|check] <dir>" >&2
+    exit 2
+}
+
+mode=apply
+case "${1:-}" in
+    apply | check) mode="$1"; shift ;;
+esac
+dir="${1:-}"
+[ -d "${dir}" ] || usage
+
+config="${dir}/.pre-commit-config.yaml"
+[ -f "${config}" ] || exit 0
+
+types="$(sed -n 's/^default_install_hook_types:[[:space:]]*\[\(.*\)\].*/\1/p' "${config}" \
+    | tr -d ' ' | tr ',' ' ')"
+[ -n "${types}" ] || types=pre-commit
+
+# True if prek registered the hook, or if a hook file exists (pre-commit's own
+# or anyone's).
+installed() {
+    [ -n "$(git -C "${dir}" config --get "hook.prek-managed-$1.event" || true)" ] && return 0
+    (cd "${dir}" && [ -f "$(git rev-parse --git-path "hooks/$1")" ])
+}
+
+missing=()
+names=""
+for type in ${types}; do
+    if ! installed "${type}"; then
+        missing+=(-t "${type}")
+        names+=" ${type}"
+    fi
+done
+[ "${#missing[@]}" -gt 0 ] || exit 0
+
+if [ "${mode}" = check ]; then
+    echo "DRIFT: ${dir} has no prek hook for${names}"
+    exit 1
+fi
+echo "Installing the prek hooks in ${dir} ..."
+prek -C "${dir}" install --scope repo "${missing[@]}"
