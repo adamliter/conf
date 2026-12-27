@@ -16,6 +16,16 @@ repos:
         entry: scripts/check-tangle
         pass_filenames: false
         always_run: true
+      - id: shellcheck
+        name: shellcheck
+        language: system
+        entry: shellcheck --severity=warning
+        types: [shell]
+      - id: shellcheck-dotfiles
+        name: shellcheck (bash dotfiles)
+        language: system
+        entry: shellcheck --severity=warning --shell=bash
+        files: ^bash/(bash_profile|bashrc|profile)$
       - id: commitlint
         name: commitlint
         language: system

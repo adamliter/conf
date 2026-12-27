@@ -27,7 +27,8 @@ export ALTERNATE_EDITOR=""
 # Node stuff
 # ----------------------------------------------------------------------
 if command -v npm 1>/dev/null 2>&1; then
-    export NODE_PATH=$(npm root -g)
+    NODE_PATH="$(npm root -g)"
+    export NODE_PATH
 fi
 
 # ----------------------------------------------------------------------

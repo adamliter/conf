@@ -681,6 +681,7 @@ Auto completion for things installed with Homebrew:
 #+begin_src sh
 if [ -d /opt/homebrew/etc/bash_completion.d ]; then
     for f in /opt/homebrew/etc/bash_completion.d/*; do
+        # shellcheck source=/dev/null
         . "${f}"
     done
 fi
@@ -791,7 +792,8 @@ export ALTERNATE_EDITOR=""
 # Node stuff
 # ----------------------------------------------------------------------
 if command -v npm 1>/dev/null 2>&1; then
-    export NODE_PATH=$(npm root -g)
+    NODE_PATH="$(npm root -g)"
+    export NODE_PATH
 fi
 
 # ----------------------------------------------------------------------
@@ -2794,12 +2796,28 @@ cask "font-monaspace-nf"
 The bootstrap installs this repository's hooks with =install-hooks=.
 =.pre-commit-config.yaml=, which is edited by hand, runs a few builtin
 =prek= hooks on every commit (including =detect-private-key=), the
-=tangle-in-sync= hook described below, and =commitlint= on the commit
-message.
+=tangle-in-sync= hook described below, =shellcheck= on the shell scripts,
+and =commitlint= on the commit message.
 
 #+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
 "${HOME}/conf/bin/install-hooks" "${HOME}/conf" \
     || echo "WARNING: could not install the prek hooks in ~/conf; run bin/install-hooks ~/conf."
+#+end_src
+
+** shellcheck
+
+The =shellcheck= hook checks every file that =prek= identifies as a shell
+script (by extension or shebang), and a second hook checks the bash
+dotfiles, which have neither, as bash. Like the other checks, it reports
+problems in generated files, so fix them in =README.org=.
+
+Both hooks only report warnings and errors (=--severity=warning=). The
+style and info messages are noise here, such as =SC1091= (not following a
+sourced file that is outside the repository) and =SC2001= (=sed= is clearer
+than a parameter expansion for indenting several lines).
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "shellcheck"
 #+end_src
 
 ** =check-tangle=
