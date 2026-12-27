@@ -50,35 +50,30 @@ so no SSH configuration file is needed for this.
 :header-args:sh: :eval no
 :END:
 
-To bootstrap the setup of a new machine, use the =bootstrap.sh= script,
-described [[bootstrap-script-explanation][below]]. It can be downloaded from GitHub with either ~curl~ or
-~wget~:
-
-With ~curl~:
+To bootstrap the setup of a new machine, clone this repository into
+=~/conf= and run the =bootstrap.sh= script, described [[bootstrap-script-explanation][below]]:
 
 #+begin_src sh
-curl -fsSL https://raw.githubusercontent.com/adamliter/conf/master/bootstrap.sh | bash -v
+git clone git@github.com:adamliter/conf.git ~/conf
+~/conf/bootstrap.sh
 #+end_src
 
-With ~wget~:
-
-#+begin_src sh
-wget -O- https://raw.githubusercontent.com/adamliter/conf/master/bootstrap.sh | bash -v
-#+end_src
+The script only adds what is missing, so it is safe to run again on a
+machine that is already set up, for example to apply new changes. It
+never deletes or replaces =~/conf=.
 
 *** =bootstrap.sh=
 :PROPERTIES:
 :header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
 :END:
 
-This section defines a [[https://raw.githubusercontent.com/adamliter/conf/master/bootstrap.sh][bootstrap script]] for installing Homebrew, Emacs,
-Doom Emacs, and a variety of other things.
+This section defines the bootstrap script for installing Homebrew,
+Emacs, Doom Emacs, and a variety of other things.
 
 That script is written to this repository when this file is tangled. The
-output of the tangling is not ignored by version control even though it
-is a derived file because tracking it allows a ~curl~-able version of
-the file to exist on GitHub for bootstrapping the setup of a new
-machine.
+output of the tangling is tracked by version control even though it is a
+derived file, so that a fresh clone can be bootstrapped before Emacs is
+installed.
 
 The first thing the script does is set some flags for exiting and
 debugging:
@@ -101,9 +96,14 @@ Let's run the rest of the script from the home directory:
 cd "${HOME}"
 #+end_src
 
-# TODO: prevent this script from running if ~/conf exists and either
-# the working tree is not clean in the repository or there are any
-# references that aren't tracked in the remote version of the repository
+The script expects this repository to already be cloned at =~/conf=:
+
+#+begin_src sh
+if [ ! -f "${HOME}/conf/README.org" ]; then
+    echo "Clone this repository into ~/conf before running this script." >&2
+    exit 1
+fi
+#+end_src
 
 This script only supports macOS on Apple silicon, where Homebrew lives
 in =/opt/homebrew=.
@@ -121,25 +121,8 @@ else
     echo "Homebrew was successfully installed ..."
     echo "Temporarily adding Homebrew to PATH ..."
     eval "$(/opt/homebrew/bin/brew shellenv)"
-    echo "Tapping d12frosted/emacs-plus..."
-    brew tap d12frosted/emacs-plus
 fi
-#+end_src
-
-**** =${HOME}/conf=
-
-Next, the script clones [[https://github.com/adamliter/conf][the repository that contains my configuration
-files]] into =${HOME}/conf=. If that directory already exists, the ~git
-clone~ command will fail, so I remove it first just to be cautious, but
-this should be unnecessary if this is a new machine.
-
-#+begin_src sh
-if [ -d "${HOME}/conf" ]; then
-    echo "~/conf already exists; backing it up to ~/conf.bkp ..."
-    cp -r "${HOME}/conf" "${HOME}/conf.bkp"
-fi
-rm -rf "${HOME}/conf"
-git clone git@github.com:adamliter/conf.git "${HOME}/conf"
+brew tap d12frosted/emacs-plus
 #+end_src
 
 **** XCode command line tools
@@ -166,23 +149,27 @@ fi
 
 **** Doom Emacs
 
-First, let's symlink =.doom.d= into place:
+First, let's symlink =.doom.d= into place. If something that is not a
+symlink is already there, the script stops rather than deleting it:
 
 #+begin_src sh
-rm -rf "${HOME}/.doom.d"
-ln -sn "${HOME}/conf/doom.d" "${HOME}/.doom.d"
+if [ -e "${HOME}/.doom.d" ] && [ ! -L "${HOME}/.doom.d" ]; then
+    echo "~/.doom.d exists and is not a symlink; move it out of the way and rerun." >&2
+    exit 1
+fi
+ln -sfn "${HOME}/conf/doom.d" "${HOME}/.doom.d"
 #+end_src
 
 Next, let's install the dependencies for Doom Emacs:
 
 #+begin_src sh
-if ~/.emacs.d/bin/doom >/dev/null 2>&1; then
-    echo "Doom Emacs is arleady installed ..."
+echo "Installing dependencies for Doom Emacs ..."
+brew install git ripgrep
+echo "Installing optional dependencies for Doom Emacs ..."
+brew install coreutils fd
+if [ -x "${HOME}/.emacs.d/bin/doom" ]; then
+    echo "Doom Emacs is already installed ..."
 else
-    echo "Installing dependencies for Doom Emacs ..."
-    brew install git ripgrep
-    echo "Installing optional dependencies for Doom Emacs ..."
-    brew install coreutils fd
     echo "Cloning the doomemacs repository ..."
     git clone https://github.com/doomemacs/doomemacs ~/.emacs.d
     echo "Installing Doom Emacs ..."
@@ -192,10 +179,8 @@ fi
 
 **** Tangle away
 
-Next, the script evaluates all source code blocks in the file
-=${HOME}/conf/README.org= where ~:eval yes~ as well as tangling the file
-in order to put all other configuration information in the proper
-locations.
+Next, the script tangles the file =${HOME}/conf/README.org= in order to
+put all other configuration information in the proper locations.
 
 #+begin_src sh
 emacs --batch \
@@ -204,9 +189,7 @@ emacs --batch \
   (setq org-confirm-babel-evaluate nil)
   (find-file \"~/conf/README.org\")
   (org-babel-tangle)
-  (org-babel-execute-buffer)
   (kill-buffer))"
-
 #+end_src
 
 **** Symlinks
@@ -2299,12 +2282,11 @@ Nothing at the moment.
 * =${HOME}/bin=
 
 #+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
-if [ -d "${HOME}/bin" ]; then
-    echo "~/bin already exists; backing it up to ~/bin.bkp ..."
-    cp -r "${HOME}/bin" "${HOME}/bin.bkp"
+if [ -e "${HOME}/bin" ] && [ ! -L "${HOME}/bin" ]; then
+    echo "~/bin exists and is not a symlink; move it out of the way and rerun." >&2
+    exit 1
 fi
-rm -rf ${HOME}/bin
-ln -sn "${HOME}/conf/bin" "${HOME}/bin"
+ln -sfn "${HOME}/conf/bin" "${HOME}/bin"
 #+end_src
 
 # TODO: migrate stuff from https://github.com/adamliter/bin

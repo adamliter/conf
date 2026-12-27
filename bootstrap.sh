@@ -9,6 +9,10 @@ set -o nounset
 # Trace what gets executed (for debugging)
 #set -o xtrace
 cd "${HOME}"
+if [ ! -f "${HOME}/conf/README.org" ]; then
+    echo "Clone this repository into ~/conf before running this script." >&2
+    exit 1
+fi
 if type brew >/dev/null 2>&1; then
     echo "Homebrew is already installed ..."
 else
@@ -17,15 +21,8 @@ else
     echo "Homebrew was successfully installed ..."
     echo "Temporarily adding Homebrew to PATH ..."
     eval "$(/opt/homebrew/bin/brew shellenv)"
-    echo "Tapping d12frosted/emacs-plus..."
-    brew tap d12frosted/emacs-plus
 fi
-if [ -d "${HOME}/conf" ]; then
-    echo "~/conf already exists; backing it up to ~/conf.bkp ..."
-    cp -r "${HOME}/conf" "${HOME}/conf.bkp"
-fi
-rm -rf "${HOME}/conf"
-git clone git@github.com:adamliter/conf.git "${HOME}/conf"
+brew tap d12frosted/emacs-plus
 if xcode-select -p >/dev/null 2>&1; then
     echo "XCode command line tools are already installed ..."
 else
@@ -38,15 +35,18 @@ else
     echo "Installing Emacs ..."
     brew install emacs-plus --with-xwidgets
 fi
-rm -rf "${HOME}/.doom.d"
-ln -sn "${HOME}/conf/doom.d" "${HOME}/.doom.d"
-if ~/.emacs.d/bin/doom >/dev/null 2>&1; then
-    echo "Doom Emacs is arleady installed ..."
+if [ -e "${HOME}/.doom.d" ] && [ ! -L "${HOME}/.doom.d" ]; then
+    echo "~/.doom.d exists and is not a symlink; move it out of the way and rerun." >&2
+    exit 1
+fi
+ln -sfn "${HOME}/conf/doom.d" "${HOME}/.doom.d"
+echo "Installing dependencies for Doom Emacs ..."
+brew install git ripgrep
+echo "Installing optional dependencies for Doom Emacs ..."
+brew install coreutils fd
+if [ -x "${HOME}/.emacs.d/bin/doom" ]; then
+    echo "Doom Emacs is already installed ..."
 else
-    echo "Installing dependencies for Doom Emacs ..."
-    brew install git ripgrep
-    echo "Installing optional dependencies for Doom Emacs ..."
-    brew install coreutils fd
     echo "Cloning the doomemacs repository ..."
     git clone https://github.com/doomemacs/doomemacs ~/.emacs.d
     echo "Installing Doom Emacs ..."
@@ -58,7 +58,6 @@ emacs --batch \
   (setq org-confirm-babel-evaluate nil)
   (find-file \"~/conf/README.org\")
   (org-babel-tangle)
-  (org-babel-execute-buffer)
   (kill-buffer))"
 . "${HOME}/conf/symlink.sh"
 brew install aspell
@@ -114,11 +113,10 @@ brew install uv
 brew install rustup
 # Make sure rust-analyzer is installed for LSP
 rustup component add rust-analyzer
-if [ -d "${HOME}/bin" ]; then
-    echo "~/bin already exists; backing it up to ~/bin.bkp ..."
-    cp -r "${HOME}/bin" "${HOME}/bin.bkp"
+if [ -e "${HOME}/bin" ] && [ ! -L "${HOME}/bin" ]; then
+    echo "~/bin exists and is not a symlink; move it out of the way and rerun." >&2
+    exit 1
 fi
-rm -rf ${HOME}/bin
-ln -sn "${HOME}/conf/bin" "${HOME}/bin"
+ln -sfn "${HOME}/conf/bin" "${HOME}/bin"
 brew install --cask ghostty
 brew install --cask font-monaspace font-monaspace-nf
