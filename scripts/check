@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -o errexit
+set -o nounset
+set -o pipefail
+
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+export PATH="${HOME}/.local/bin:/opt/homebrew/bin:${PATH}"
+status=0
+
+drift() {
+    echo "DRIFT: $*"
+    status=1
+}
+
+# A warning does not fail the check: it is for things that are manual or
+# optional.
+warn() {
+    echo "WARNING: $*"
+}
+
+# Run one of the other checks, which print their own DRIFT lines.
+run_check() {
+    "$@" || status=1
+}
+run_check "${repo}/scripts/link" check
+xcode-select -p >/dev/null 2>&1 || drift "the XCode command line tools are not installed"
+run_check "${repo}/scripts/check-brew"
+grep -qx /opt/homebrew/bin/bash /etc/shells || drift "/etc/shells does not list /opt/homebrew/bin/bash"
+[ "$(dscl . -read "${HOME}" UserShell | awk '{print $2}')" = /opt/homebrew/bin/bash ] \
+    || drift "the login shell is not /opt/homebrew/bin/bash"
+if command -v mise >/dev/null 2>&1; then
+    if missing="$(cd "${HOME}" && mise ls --missing 2>&1)"; then
+        [ -z "${missing}" ] || drift "mise tools are not installed: ${missing}"
+    else
+        drift "mise ls --missing failed: ${missing}"
+    fi
+else
+    drift "mise is not installed"
+fi
+[ "$(defaults read org.gpgtools.common UseKeychain 2>/dev/null)" = NO ] || drift "GPG Suite UseKeychain is not NO"
+[ "$(defaults read org.gpgtools.common DisableKeychain 2>/dev/null)" = 1 ] || drift "GPG Suite DisableKeychain is not yes"
+run_check "${repo}/scripts/tools" check
+run_check "${repo}/bin/install-hooks" check "${HOME}/conf"
+exit "${status}"

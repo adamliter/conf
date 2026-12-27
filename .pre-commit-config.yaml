@@ -16,6 +16,12 @@ repos:
         entry: scripts/check-tangle
         pass_filenames: false
         always_run: true
+      - id: machine-in-sync
+        name: machine-in-sync
+        language: system
+        entry: ./bootstrap.sh check
+        pass_filenames: false
+        always_run: true
       - id: shellcheck
         name: shellcheck
         language: system

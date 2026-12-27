@@ -8,6 +8,23 @@ set -o pipefail
 set -o nounset
 # Trace what gets executed (for debugging)
 #set -o xtrace
+mode="${1:-apply}"
+case "${mode}" in
+    apply) ;;
+    check) exec "$(cd "$(dirname "$0")" && pwd)/scripts/check" ;;
+    *)
+        echo "Usage: $0 [apply|check]" >&2
+        exit 2
+        ;;
+esac
+if [ -z "${BOOTSTRAP_COPY:-}" ]; then
+    copy="$(mktemp "${TMPDIR:-/tmp}/bootstrap.XXXXXX")"
+    cp "$0" "${copy}"
+    BOOTSTRAP_COPY="${copy}" exec "${BASH}" "${copy}" "$@"
+fi
+if [ "$0" = "${BOOTSTRAP_COPY}" ]; then
+    rm -f "$0"
+fi
 cd "${HOME}"
 if [ ! -f "${HOME}/conf/README.org" ]; then
     echo "Clone this repository into ~/conf before running this script." >&2
@@ -46,13 +63,13 @@ emacs --batch \
   (find-file \"~/conf/README.org\")
   (org-babel-tangle)
   (kill-buffer))"
-if ! grep -q "/opt/homebrew/bin/bash" /etc/shells; then
+if ! grep -qx /opt/homebrew/bin/bash /etc/shells; then
     echo "Adding Homebrew's bash to possible login shells ..."
     sudo bash -c "echo /opt/homebrew/bin/bash >> /etc/shells"
 else
     echo "Homebrew's bash is already a possible login shell ..."
 fi
-if [ "${SHELL}" == "/opt/homebrew/bin/bash" ]; then
+if [ "$(dscl . -read "${HOME}" UserShell | awk '{print $2}')" = /opt/homebrew/bin/bash ]; then
     echo "Shell is already set to Homebrew's bash ..."
 else
     echo "Setting shell to Homebrew's bash ..."
@@ -78,6 +95,6 @@ eval "$(mise env)"
 mise install node
 eval "$(mise env)"
 "${HOME}/conf/scripts/tools" apply \
-    || echo "WARNING: some pinned tools were not installed; fix them and run bootstrap.sh again."
+    || echo "WARNING: some pinned tools were not installed; fix them and run bootstrap.sh apply again."
 "${HOME}/conf/bin/install-hooks" "${HOME}/conf" \
     || echo "WARNING: could not install the prek hooks in ~/conf; run bin/install-hooks ~/conf."

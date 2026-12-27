@@ -21,6 +21,12 @@ if command -v mise >/dev/null 2>&1; then
     # environment, which would make check write to the machine.
     export MISE_AUTO_INSTALL=0
     eval "$(mise env -s bash)"
+    # When mise's directories are already on PATH (its shims, or an
+    # activated shell), mise leaves them where they are, behind the
+    # directories added above, and Homebrew's own node and npm would be
+    # found first. Put the tool directories in front.
+    mise_paths="$(mise bin-paths | paste -sd: -)"
+    [ -z "${mise_paths}" ] || export PATH="${mise_paths}:${PATH}"
 fi
 
 status=0

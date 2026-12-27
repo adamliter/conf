@@ -58,6 +58,19 @@ git clone git@github.com:adamliter/conf.git ~/conf
 ~/conf/bootstrap.sh
 #+end_src
 
+The script has two modes. =bootstrap.sh apply= (the default) sets the
+machine up. =bootstrap.sh check= changes nothing; it prints a =DRIFT= line
+for everything on the machine that differs from this repository
+(packages, links, pinned tools, settings), and exits with 1 if there is
+any. The =machine-in-sync= pre-commit hook runs it on every commit, so a
+machine that is not fully set up yet blocks commits. Run
+=SKIP=machine-in-sync git commit ...= until =bootstrap.sh apply= has
+finished.
+
+After editing this file, tangle it (=C-c C-v t= in Emacs) before running
+=bootstrap.sh apply=: the script reads the =Brewfile= and =links= that are
+already in the repository before it tangles.
+
 The script only adds what is missing, so it is safe to run again on a
 machine that is already set up, for example to apply new changes. It
 never deletes or replaces =~/conf=.
@@ -88,6 +101,69 @@ set -o pipefail
 set -o nounset
 # Trace what gets executed (for debugging)
 #set -o xtrace
+#+end_src
+
+Next, the mode. =check= hands over to =scripts/check=, which is tangled from
+the =check= blocks in the sections below, in the same order as the steps
+they check:
+
+#+begin_src sh
+mode="${1:-apply}"
+case "${mode}" in
+    apply) ;;
+    check) exec "$(cd "$(dirname "$0")" && pwd)/scripts/check" ;;
+    *)
+        echo "Usage: $0 [apply|check]" >&2
+        exit 2
+        ;;
+esac
+#+end_src
+
+=apply= tangles this file part way through (the script needs Emacs for
+that, so it cannot do it first), and that rewrites =bootstrap.sh= itself
+when it has changed. Bash reads a script as it runs, so it would carry
+on from the old position in the new text. To avoid that, the script
+copies itself to a temporary file and runs the copy, which deletes
+itself once it has started. A change to =bootstrap.sh= takes effect the
+next time it runs.
+
+#+begin_src sh
+if [ -z "${BOOTSTRAP_COPY:-}" ]; then
+    copy="$(mktemp "${TMPDIR:-/tmp}/bootstrap.XXXXXX")"
+    cp "$0" "${copy}"
+    BOOTSTRAP_COPY="${copy}" exec "${BASH}" "${copy}" "$@"
+fi
+if [ "$0" = "${BOOTSTRAP_COPY}" ]; then
+    rm -f "$0"
+fi
+#+end_src
+
+=scripts/check= starts with the helpers that the =check= blocks use:
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
+set -o errexit
+set -o nounset
+set -o pipefail
+
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+export PATH="${HOME}/.local/bin:/opt/homebrew/bin:${PATH}"
+status=0
+
+drift() {
+    echo "DRIFT: $*"
+    status=1
+}
+
+# A warning does not fail the check: it is for things that are manual or
+# optional.
+warn() {
+    echo "WARNING: $*"
+}
+
+# Run one of the other checks, which print their own DRIFT lines.
+run_check() {
+    "$@" || status=1
+}
 #+end_src
 
 Let's run the rest of the script from the home directory:
@@ -267,6 +343,10 @@ files that the links point to are tracked in this repository:
 "${HOME}/conf/scripts/link" apply
 #+end_src
 
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+run_check "${repo}/scripts/link" check
+#+end_src
+
 **** Pinned tools
 
 Tools that are not Homebrew packages (global npm packages, =go install=
@@ -290,8 +370,10 @@ Version numbers are in one place, the table; bump one, re-tangle, and
 run =scripts/tools apply=.
 
 The commands run through =eval=, with =mise='s environment (for =node= and =go=)
-and =~/.local/bin= on =PATH=. Blank lines and lines starting with =#= are
-ignored.
+and =~/.local/bin= on =PATH=. =mise='s tool directories are put first, ahead
+of =/opt/homebrew/bin=, because Homebrew has a =node= of its own here (a
+dependency of =tailwindcss=), whose =npm= has a different set of global
+packages. Blank lines and lines starting with =#= are ignored.
 
 #+begin_src sh :eval no :exports code :tangle scripts/tools :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
 set -o errexit
@@ -316,6 +398,12 @@ if command -v mise >/dev/null 2>&1; then
     # environment, which would make check write to the machine.
     export MISE_AUTO_INSTALL=0
     eval "$(mise env -s bash)"
+    # When mise's directories are already on PATH (its shims, or an
+    # activated shell), mise leaves them where they are, behind the
+    # directories added above, and Homebrew's own node and npm would be
+    # found first. Put the tool directories in front.
+    mise_paths="$(mise bin-paths | paste -sd: -)"
+    [ -z "${mise_paths}" ] || export PATH="${mise_paths}:${PATH}"
 fi
 
 status=0
@@ -404,6 +492,10 @@ else
 fi
 #+end_src
 
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+xcode-select -p >/dev/null 2>&1 || drift "the XCode command line tools are not installed"
+#+end_src
+
 **** Homebrew packages
 
 This installs everything in the =Brewfile=. =--no-upgrade= installs only
@@ -413,6 +505,10 @@ by hand with =brew upgrade=.
 
 #+begin_src sh
 brew bundle install --no-upgrade --file="${HOME}/conf/Brewfile"
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+run_check "${repo}/scripts/check-brew"
 #+end_src
 
 =scripts/check-brew= changes nothing. It reports what is in the =Brewfile=
@@ -602,18 +698,24 @@ brew "bash"
 #+end_src
 
 #+begin_src sh
-if ! grep -q "/opt/homebrew/bin/bash" /etc/shells; then
+if ! grep -qx /opt/homebrew/bin/bash /etc/shells; then
     echo "Adding Homebrew's bash to possible login shells ..."
     sudo bash -c "echo /opt/homebrew/bin/bash >> /etc/shells"
 else
     echo "Homebrew's bash is already a possible login shell ..."
 fi
-if [ "${SHELL}" == "/opt/homebrew/bin/bash" ]; then
+if [ "$(dscl . -read "${HOME}" UserShell | awk '{print $2}')" = /opt/homebrew/bin/bash ]; then
     echo "Shell is already set to Homebrew's bash ..."
 else
     echo "Setting shell to Homebrew's bash ..."
     chsh -s /opt/homebrew/bin/bash
 fi
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+grep -qx /opt/homebrew/bin/bash /etc/shells || drift "/etc/shells does not list /opt/homebrew/bin/bash"
+[ "$(dscl . -read "${HOME}" UserShell | awk '{print $2}')" = /opt/homebrew/bin/bash ] \
+    || drift "the login shell is not /opt/homebrew/bin/bash"
 #+end_src
 
 *** Configuration
@@ -2229,6 +2331,18 @@ node = "26.15.0"
 mise install github:artempyanykh/marksman
 #+end_src
 
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+if command -v mise >/dev/null 2>&1; then
+    if missing="$(cd "${HOME}" && mise ls --missing 2>&1)"; then
+        [ -z "${missing}" ] || drift "mise tools are not installed: ${missing}"
+    else
+        drift "mise ls --missing failed: ${missing}"
+    fi
+else
+    drift "mise is not installed"
+fi
+#+end_src
+
 ** neovim
 
 Only the editor is installed here; its configuration is not tracked.
@@ -2341,6 +2455,11 @@ Let's set it up so that the password is not saved in the macOS Keychain
 #+begin_src sh
 defaults write org.gpgtools.common UseKeychain NO
 defaults write org.gpgtools.common DisableKeychain -bool yes
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+[ "$(defaults read org.gpgtools.common UseKeychain 2>/dev/null)" = NO ] || drift "GPG Suite UseKeychain is not NO"
+[ "$(defaults read org.gpgtools.common DisableKeychain 2>/dev/null)" = 1 ] || drift "GPG Suite DisableKeychain is not yes"
 #+end_src
 
 *** Configuration
@@ -2998,7 +3117,11 @@ bootstrap continues.
 
 #+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
 "${HOME}/conf/scripts/tools" apply \
-    || echo "WARNING: some pinned tools were not installed; fix them and run bootstrap.sh again."
+    || echo "WARNING: some pinned tools were not installed; fix them and run bootstrap.sh apply again."
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+run_check "${repo}/scripts/tools" check
 #+end_src
 
 ** R
@@ -3315,6 +3438,13 @@ and =commitlint= on the commit message.
     || echo "WARNING: could not install the prek hooks in ~/conf; run bin/install-hooks ~/conf."
 #+end_src
 
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+run_check "${repo}/bin/install-hooks" check "${HOME}/conf"
+#+end_src
+
+The =machine-in-sync= hook runs =bootstrap.sh check= on every commit, so
+that this repository and the machine do not drift apart unnoticed.
+
 ** shellcheck
 
 The =shellcheck= hook checks every file that =prek= identifies as a shell
@@ -3435,4 +3565,15 @@ if [ -n "${orphans}" ]; then
     printf '%s' "${orphans}"
     exit 1
 fi
+#+end_src
+
+** =check=
+
+=scripts/check= is run by =bootstrap.sh check= and by the =machine-in-sync=
+hook. Its steps are the =check= blocks in the sections above (so each
+tool's apply step and its check sit together); the last one reports the
+result.
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+exit "${status}"
 #+end_src
