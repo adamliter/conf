@@ -1486,6 +1486,12 @@ fi
 export GH_TELEMETRY=false
 
 # ----------------------------------------------------------------------
+# GitLab CLI
+# ----------------------------------------------------------------------
+export GLAB_SEND_TELEMETRY=false
+export GLAB_CHECK_UPDATE=false
+
+# ----------------------------------------------------------------------
 # Rust stuff
 # ----------------------------------------------------------------------
 # Programs installed with `cargo install'.
@@ -2317,6 +2323,35 @@ github.com:
 #+begin_src text :eval no :exports code :tangle links :padline no
 gh/config.yml -> .config/gh/config.yml
 gh/hosts.yml -> .config/gh/hosts.yml
+#+end_src
+
+** glab
+
+[[https://gitlab.com/gitlab-org/cli][=glab=]] is GitLab's command line tool.
+
+*** Installation
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "glab"
+#+end_src
+
+*** Configuration
+
+=glab= keeps its settings and the list of hosts in one file. On macOS that
+is =~/Library/Application Support/glab-cli/config.yml= (=glab config path=
+prints it), not =~/.config/glab-cli= as its help says. =glab= rewrites the
+file on login and as it runs: it records the time of its last update
+check and the version last seen there. If no keychain is available, or
+with =--insecure-storage=, the token goes into that file too. So the file
+is not tracked here. Telemetry and the daily update check (Homebrew
+updates =glab=) are turned off with =GLAB_SEND_TELEMETRY= and
+=GLAB_CHECK_UPDATE= in =~/.profile=.
+
+Logging in is a manual step. The token is stored in the macOS keychain,
+which is the default:
+
+#+begin_src sh :eval no :exports code :tangle no
+glab auth login --hostname gitlab.com --web --git-protocol ssh
 #+end_src
 
 ** git
