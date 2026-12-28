@@ -44,6 +44,10 @@
     rebase = merges
 [gpg]
     program = gpg
+[commit]
+    gpgsign = true
+[tag]
+    gpgSign = true
 [gitlab]
     user = adamliter
 [github]

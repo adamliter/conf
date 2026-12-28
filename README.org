@@ -2445,6 +2445,19 @@ For =gpg= stuff with =git=, we want to use =gpg2=, which is now just
     program = gpg
 #+end_src
 
+Sign every commit and annotated tag with the key in =[user]=, so that =-S=
+is not needed (=git commit=, =git merge=, a rebase or cherry-pick, and =git
+tag -a= all sign). It needs =gpg-agent= to be able to ask for the
+passphrase; where it cannot (a shell with no terminal, say),
+=--no-gpg-sign= skips it for one command.
+
+#+begin_src gitconfig
+[commit]
+    gpgsign = true
+[tag]
+    gpgSign = true
+#+end_src
+
 ***** Configuration for [[https://github.com/magit/forge][=forge=]]
 
 This sets up my user names on the git forges, GitHub and GitLab, for use
