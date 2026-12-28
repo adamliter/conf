@@ -30,6 +30,20 @@ run_check "${repo}/scripts/treesit-grammars" check
 grep -qx /opt/homebrew/bin/bash /etc/shells || drift "/etc/shells does not list /opt/homebrew/bin/bash"
 [ "$(dscl . -read "${HOME}" UserShell | awk '{print $2}')" = /opt/homebrew/bin/bash ] \
     || drift "the login shell is not /opt/homebrew/bin/bash"
+if [ -f "${HOME}/.claude/settings.json" ]; then
+    # model is left out: /model changes it all the time. The permission lists
+    # may hold more than the tracked ones, so they are compared as subsets.
+    jq -e --slurpfile tracked "${repo}/claude/settings.json" '
+        ($tracked[0] | del(.model, .permissions.deny, .permissions.allow)) as $rest
+        | (. * $rest) == .
+        and ((($tracked[0].permissions.deny // []) - (.permissions.deny // [])) == [])
+        and ((($tracked[0].permissions.allow // []) - (.permissions.allow // [])) == [])' \
+        "${HOME}/.claude/settings.json" >/dev/null \
+        || drift "${HOME}/.claude/settings.json does not contain claude/settings.json (run bootstrap.sh apply)"
+    [ "$(stat -f %Lp "${HOME}/.claude/settings.json")" = 600 ] || drift "${HOME}/.claude/settings.json is not mode 600"
+else
+    drift "${HOME}/.claude/settings.json does not exist"
+fi
 run_check "${repo}/scripts/emacs-apps" check
 [ -f "${HOME}/Library/LaunchAgents/sh.brew.emacs-plus@31.plist" ] \
     || drift "the Emacs daemon is not set up to start at login (brew services start emacs-plus@31)"

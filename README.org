@@ -1502,27 +1502,115 @@ cask "claude-code"
 #+end_src
 
 *** Configuration
-:PROPERTIES:
-:header-args:json: :eval no :exports code :mkdirp yes :padline no
-:END:
 
-#+begin_src json :tangle "~/conf/claude/settings.json"
+Only =claude/settings.json= is tracked, and it must not contain secrets.
+Everything else in =~/.claude= is runtime state, caches and history, and
+=~/.claude.json= holds account identifiers and other state and must never
+be tracked.
+
+=~/.claude/settings.json= is not a symlink to the tracked file. Claude
+Code and other tools write to the live file: =/model= sets the model,
+iTerm2 and Herdr add their hooks, and a plugin may store a token under
+=env=. So =bootstrap.sh= merges the tracked file into the live one with =jq=,
+with the tracked values winning and everything else kept. The hooks are
+not tracked, because the tools that write them use absolute paths and
+write them again when they change.
+
+=permissions.deny= stops Claude from reading =.env= files in any repository
+(=.env=, =.env.local=, =.env.dev=, =.env.prod=, =.env.development=, =.env.test=,
+=.env.production= and =.env.*.local=; templates such as =.env.example= stay
+readable) and credentials in the home directory: =~/.ssh=, =~/.gnupg=,
+=~/.password-store=, the AWS caches and =~/.aws/credentials=,
+=~/.kube/config=, the live =~/.claude/settings.json=, =~/.bash_history=,
+=~/.netrc= and =~/.git-credentials=. Tracked files that are symlinked into
+the home directory (=~/.config/gh=, for example) are not listed, because a
+rule on the link could also block the tracked file. This only covers
+Claude's Read tool and, on a best-effort basis, its search tools; a
+shell command such as =cat .env= is not blocked, so the list guards
+against accidents and is not a boundary. The merge takes the union of
+the =deny= and =allow= lists, so permissions added by hand are kept.
+
+The tracked file sets no =model=, and the merge keeps the live one. The
+new file is created with mode 600, and a =jq= failure stops the bootstrap
+with the live file untouched.
+
+#+begin_src json :eval no :exports code :tangle claude/settings.json :mkdirp yes :padline no
 {
-    "$schema": "https://json.schemastore.org/claude-code-settings.json",
-    "enabledPlugins": {
-        "slack@claude-plugins-official": true
-    },
-    "env": {
-        "CLAUDE_CODE_ENABLE_TELEMETRY": "0"
-    }
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "theme": "light-ansi",
+  "env": {
+    "CLAUDE_CODE_ENABLE_TELEMETRY": "0"
+  },
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.dev)",
+      "Read(**/.env.prod)",
+      "Read(**/.env.development)",
+      "Read(**/.env.test)",
+      "Read(**/.env.production)",
+      "Read(**/.env.*.local)",
+      "Read(~/.ssh/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.password-store/**)",
+      "Read(~/.aws/sso/cache/**)",
+      "Read(~/.aws/cli/cache/**)",
+      "Read(~/.aws/credentials)",
+      "Read(~/.kube/config)",
+      "Read(~/.claude/settings.json)",
+      "Read(~/.bash_history)",
+      "Read(~/.netrc)",
+      "Read(~/.git-credentials)"
+    ]
+  },
+  "enabledPlugins": {
+    "slack@claude-plugins-official": true
+  }
 }
 #+end_src
 
-This file is not symlinked to =~/.claude/settings.json=. Claude Code and
-other tools write to the live file (hooks, the status line, the model,
-the theme), so a symlink puts that machine state into this repository.
-Neither is =~/.claude.json=, which holds account identifiers and other
-state and must never be tracked.
+#+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+mkdir -p ~/.claude
+if [ -f ~/.claude/settings.json ]; then
+    if ! (
+        umask 077
+        jq -s '
+            .[0] as $live | .[1] as $tracked
+            | ($live * ($tracked | if $live.model then del(.model) else . end))
+            | .permissions.deny = ((($live.permissions.deny // []) + ($tracked.permissions.deny // [])) | unique)
+            | if ($live.permissions.allow // $tracked.permissions.allow)
+              then .permissions.allow = ((($live.permissions.allow // []) + ($tracked.permissions.allow // [])) | unique)
+              else . end' \
+            ~/.claude/settings.json ~/conf/claude/settings.json > ~/.claude/settings.json.new
+    ); then
+        rm -f ~/.claude/settings.json.new
+        echo "ERROR: could not merge claude/settings.json into ~/.claude/settings.json" >&2
+        exit 1
+    fi
+    mv ~/.claude/settings.json.new ~/.claude/settings.json
+else
+    cp ~/conf/claude/settings.json ~/.claude/settings.json
+fi
+chmod 600 ~/.claude/settings.json
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+if [ -f "${HOME}/.claude/settings.json" ]; then
+    # model is left out: /model changes it all the time. The permission lists
+    # may hold more than the tracked ones, so they are compared as subsets.
+    jq -e --slurpfile tracked "${repo}/claude/settings.json" '
+        ($tracked[0] | del(.model, .permissions.deny, .permissions.allow)) as $rest
+        | (. * $rest) == .
+        and ((($tracked[0].permissions.deny // []) - (.permissions.deny // [])) == [])
+        and ((($tracked[0].permissions.allow // []) - (.permissions.allow // [])) == [])' \
+        "${HOME}/.claude/settings.json" >/dev/null \
+        || drift "${HOME}/.claude/settings.json does not contain claude/settings.json (run bootstrap.sh apply)"
+    [ "$(stat -f %Lp "${HOME}/.claude/settings.json")" = 600 ] || drift "${HOME}/.claude/settings.json is not mode 600"
+else
+    drift "${HOME}/.claude/settings.json does not exist"
+fi
+#+end_src
 
 ** cmake
 

@@ -82,6 +82,28 @@ else
     echo "Setting shell to Homebrew's bash ..."
     chsh -s /opt/homebrew/bin/bash
 fi
+mkdir -p ~/.claude
+if [ -f ~/.claude/settings.json ]; then
+    if ! (
+        umask 077
+        jq -s '
+            .[0] as $live | .[1] as $tracked
+            | ($live * ($tracked | if $live.model then del(.model) else . end))
+            | .permissions.deny = ((($live.permissions.deny // []) + ($tracked.permissions.deny // [])) | unique)
+            | if ($live.permissions.allow // $tracked.permissions.allow)
+              then .permissions.allow = ((($live.permissions.allow // []) + ($tracked.permissions.allow // [])) | unique)
+              else . end' \
+            ~/.claude/settings.json ~/conf/claude/settings.json > ~/.claude/settings.json.new
+    ); then
+        rm -f ~/.claude/settings.json.new
+        echo "ERROR: could not merge claude/settings.json into ~/.claude/settings.json" >&2
+        exit 1
+    fi
+    mv ~/.claude/settings.json.new ~/.claude/settings.json
+else
+    cp ~/conf/claude/settings.json ~/.claude/settings.json
+fi
+chmod 600 ~/.claude/settings.json
 "${HOME}/conf/scripts/emacs-apps" \
     || echo "WARNING: Emacs.app was not copied to /Applications; quit Emacs and run bootstrap.sh apply again."
 if [ ! -f "${HOME}/Library/LaunchAgents/sh.brew.emacs-plus@31.plist" ]; then
