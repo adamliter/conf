@@ -276,6 +276,12 @@ while IFS= read -r line; do
     dests+="${dest}"$'\n'
 
     if [ ! -e "${source}" ]; then
+        # On a new machine a repository outside ~/conf may not be cloned yet
+        # (see "My repositories"), and that must not stop the bootstrap.
+        if [ "${mode}" = apply ] && [ "${source#"${conf}/"}" = "${source}" ]; then
+            echo "WARNING: ${source} does not exist yet; not linking ${dest}"
+            continue
+        fi
         echo "ERROR: ${source} does not exist (needed for ${dest})"
         status=1
         continue
@@ -1022,6 +1028,221 @@ emacs --batch \
   (find-file \"~/conf/README.org\")
   (org-babel-tangle)
   (kill-buffer))"
+#+end_src
+
+**** My repositories
+
+The repositories that I want on every machine are listed in two files,
+and =scripts/repos= clones the ones that are missing:
+
+- =repos=, in this repository, for the public ones;
+- =~/.config/conf/repos.local=, which is not tracked anywhere, for the
+  private ones. This repository is public, and even the name of a
+  private repository should not be in it. On a new machine I copy that
+  file over by hand; without it only the public repositories are cloned.
+
+Each line is one repository:
+
+| Line                         | Result                                      |
+|------------------------------+---------------------------------------------|
+| =<url>=                      | bare checkout at =~/git/<name>= (see =gclone=) |
+| =<url> -> git/<name>=        | the same, under another name                |
+| =<url> -> <path> plain=      | ordinary clone at =~/<path>=                 |
+| =+ <path> <remote> <url>=    | one more remote in the repository at =~/<path>= |
+
+A =+= line is for a repository that I fetch from two places, such as a
+site with a mirror, or someone else's project and my copy of it. It can
+be in either file, whichever file lists the repository itself, so that a
+private second remote of a public project stays out of this repository.
+
+=scripts/repos apply= clones what is missing, and adds and fetches a
+listed remote that is missing; it changes nothing else in a repository
+that is already there. =scripts/repos check= reports a listed repository
+that is missing, that is the wrong kind of checkout, or that has =origin=
+or a listed remote at another URL. Neither says anything about a
+directory that is not listed: plenty of what is in =~/git= is local only,
+or not worth having everywhere.
+
+The URLs in the private file have to work before any SSH configuration
+exists, because the SSH configuration is in one of those repositories:
+write them with the real user, host name and port
+(=ssh://user@host:port/path=), not with a =Host= alias.
+
+#+begin_src sh :eval no :exports code :tangle scripts/repos :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
+set -o errexit
+set -o nounset
+set -o pipefail
+
+mode="${1:-apply}"
+case "${mode}" in
+    apply | check) ;;
+    ,*)
+        echo "Usage: $0 [apply|check]" >&2
+        exit 2
+        ;;
+esac
+
+checkout="$(cd "$(dirname "$0")/.." && pwd)"
+local_list="${XDG_CONFIG_HOME:-${HOME}/.config}/conf/repos.local"
+status=0
+
+if [ ! -f "${local_list}" ]; then
+    echo "WARNING: ${local_list} does not exist; only the public repositories are handled"
+fi
+
+while IFS= read -r line; do
+    case "${line}" in '' | '#'* | '+ '*) continue ;; esac
+    plain=0
+    case "${line}" in
+        ,*" plain")
+            plain=1
+            line="${line% plain}"
+            ;;
+    esac
+    url="${line%% -> *}"
+    name="${url%/}"
+    name="${name##*/}"
+    name="${name##*:}"
+    name="${name%.git}"
+    case "${line}" in
+        ,*" -> "*) path="${line#* -> }" ;;
+        ,*) path="git/${name}" ;;
+    esac
+    dest="${HOME}/${path}"
+    if [ "${plain}" = 0 ]; then
+        case "${path}" in
+            git/*/* | git/)
+                echo "ERROR: ${path}: a bare checkout has to be directly in ~/git"
+                status=1
+                continue
+                ;;
+            git/*) ;;
+            ,*)
+                echo "ERROR: ${path}: a bare checkout has to be in ~/git (or add 'plain')"
+                status=1
+                continue
+                ;;
+        esac
+    fi
+
+    if [ ! -e "${dest}" ]; then
+        if [ "${mode}" = check ]; then
+            echo "DRIFT: ${dest} is not cloned (${url})"
+            status=1
+        elif [ "${plain}" = 1 ]; then
+            echo "Cloning ${url} to ${dest} ..."
+            mkdir -p "$(dirname "${dest}")"
+            git clone "${url}" "${dest}" || status=1
+        else
+            echo "Cloning ${url} to ${dest} ..."
+            "${checkout}/bin/gclone" "${url}" "${path#git/}" || status=1
+        fi
+        continue
+    fi
+
+    if [ "${plain}" = 1 ]; then
+        gitdir="${dest}"
+        if [ -d "${dest}/.bare" ] || [ ! -e "${dest}/.git" ]; then
+            echo "DRIFT: ${dest} is not an ordinary clone"
+            status=1
+            continue
+        fi
+    else
+        gitdir="${dest}/.bare"
+        if [ ! -d "${gitdir}" ]; then
+            echo "DRIFT: ${dest} is not a bare checkout (see gconvert)"
+            status=1
+            continue
+        fi
+    fi
+    origin="$(git -C "${gitdir}" remote get-url origin 2>/dev/null || true)"
+    if [ "${origin}" != "${url}" ]; then
+        echo "DRIFT: origin of ${dest} is '${origin}', not ${url}"
+        status=1
+    fi
+done < <(
+    cat "${checkout}/repos"
+    [ ! -f "${local_list}" ] || cat "${local_list}"
+)
+
+# The extra remotes, once everything is cloned.
+while read -r plus path remote url rest; do
+    [ "${plus}" = + ] || continue
+    if [ -z "${url}" ] || [ -n "${rest}" ]; then
+        echo "ERROR: cannot read '+ ${path} ${remote} ${url} ${rest}'"
+        status=1
+        continue
+    fi
+    dest="${HOME}/${path}"
+    gitdir="${dest}"
+    [ ! -d "${dest}/.bare" ] || gitdir="${dest}/.bare"
+    # A repository that is not there was reported above, or failed to clone.
+    [ -e "${gitdir}" ] || continue
+    current="$(git -C "${gitdir}" remote get-url "${remote}" 2>/dev/null || true)"
+    if [ "${current}" = "${url}" ]; then
+        continue
+    elif [ -n "${current}" ]; then
+        echo "DRIFT: remote ${remote} of ${dest} is '${current}', not ${url}"
+        status=1
+    elif [ "${mode}" = check ]; then
+        echo "DRIFT: ${dest} has no remote ${remote} (${url})"
+        status=1
+    else
+        echo "Adding the remote ${remote} to ${dest} ..."
+        git -C "${gitdir}" remote add "${remote}" "${url}" || { status=1; continue; }
+        git -C "${gitdir}" fetch --quiet "${remote}" \
+            || echo "WARNING: could not fetch ${remote} in ${dest}"
+    fi
+done < <(
+    cat "${checkout}/repos"
+    [ ! -f "${local_list}" ] || cat "${local_list}"
+)
+
+exit "${status}"
+#+end_src
+
+The public list:
+
+#+begin_src text :eval no :exports code :tangle repos :padline no
+# Tangled from README.org. Do not edit this file; edit the README instead.
+# Format: <url> [-> <path in ~>] [plain]
+#         + <path in ~> <remote> <url>
+git@github.com:adamliter/adamliter.git
+git@github.com:adamliter/adamlitercv.git
+git@github.com:adamliter/aligner.git
+git@github.com:adamliter/dmc-docker-optimizations.git
+git@github.com:adamliter/dmc-k8s-ml-startup-probes.git
+git@github.com:adamliter/fetch-slack-emoji.git
+git@github.com:adamliter/latex-workshop.git
+git@github.com:adamliter/ling-2017-holiday-party-survey-results.git
+git@github.com:adamliter/TeXnology.git
+git@github.com:adamliter/tree-drawing-tutorial.git
+git@github.com:adamliter/zero2prod.git
+git@github.com:mainmatter/100-exercises-to-learn-rust.git
+git@github.com:umd-thesis/umd-thesis.git
+git@gitlab.com:adamliter/adamliter.org.git
++ git/adamliter.org github git@github.com:adamliter/adamliter.org.git
+git@gitlab.com:adamliter/atomicwriting.com.git
+git@gitlab.com:biasinlinguistics/biasinlinguistics.org.git
+git@gitlab.com:biasinlinguistics/publication-data-analysis.git
+git@gitlab.com:ka-research/simplicity_bias.git
++ git/simplicity_bias github git@github.com:adamliter/simplicity_bias.git
+https://github.com/mattermost/docker.git -> git/mattermost-docker
+#+end_src
+
+The bootstrap clones them once Homebrew has installed what =gclone= uses
+(=prek=, =git-lfs=). A clone that fails does not stop it: the private ones
+need my SSH key to be on the server already. It then links again, for
+the links whose source is in one of those repositories.
+
+#+begin_src sh
+"${HOME}/conf/scripts/repos" apply \
+    || echo "WARNING: some repositories were not cloned; fix that and run scripts/repos apply."
+"${HOME}/conf/scripts/link" apply
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+run_check "${repo}/scripts/repos" check
 #+end_src
 
 * Command line utilities

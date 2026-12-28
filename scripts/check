@@ -27,6 +27,7 @@ xcode-select -p >/dev/null 2>&1 || drift "the XCode command line tools are not i
 run_check "${repo}/scripts/check-brew"
 run_check "${repo}/scripts/doom-sync" check
 run_check "${repo}/scripts/treesit-grammars" check
+run_check "${repo}/scripts/repos" check
 grep -qx /opt/homebrew/bin/bash /etc/shells || drift "/etc/shells does not list /opt/homebrew/bin/bash"
 [ "$(dscl . -read "${HOME}" UserShell | awk '{print $2}')" = /opt/homebrew/bin/bash ] \
     || drift "the login shell is not /opt/homebrew/bin/bash"

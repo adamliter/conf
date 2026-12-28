@@ -70,6 +70,9 @@ emacs --batch \
   (find-file \"~/conf/README.org\")
   (org-babel-tangle)
   (kill-buffer))"
+"${HOME}/conf/scripts/repos" apply \
+    || echo "WARNING: some repositories were not cloned; fix that and run scripts/repos apply."
+"${HOME}/conf/scripts/link" apply
 if ! grep -qx /opt/homebrew/bin/bash /etc/shells; then
     echo "Adding Homebrew's bash to possible login shells ..."
     sudo bash -c "echo /opt/homebrew/bin/bash >> /etc/shells"

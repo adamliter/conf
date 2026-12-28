@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+set -o errexit
+set -o nounset
+set -o pipefail
+
+mode="${1:-apply}"
+case "${mode}" in
+    apply | check) ;;
+    *)
+        echo "Usage: $0 [apply|check]" >&2
+        exit 2
+        ;;
+esac
+
+checkout="$(cd "$(dirname "$0")/.." && pwd)"
+local_list="${XDG_CONFIG_HOME:-${HOME}/.config}/conf/repos.local"
+status=0
+
+if [ ! -f "${local_list}" ]; then
+    echo "WARNING: ${local_list} does not exist; only the public repositories are handled"
+fi
+
+while IFS= read -r line; do
+    case "${line}" in '' | '#'* | '+ '*) continue ;; esac
+    plain=0
+    case "${line}" in
+        *" plain")
+            plain=1
+            line="${line% plain}"
+            ;;
+    esac
+    url="${line%% -> *}"
+    name="${url%/}"
+    name="${name##*/}"
+    name="${name##*:}"
+    name="${name%.git}"
+    case "${line}" in
+        *" -> "*) path="${line#* -> }" ;;
+        *) path="git/${name}" ;;
+    esac
+    dest="${HOME}/${path}"
+    if [ "${plain}" = 0 ]; then
+        case "${path}" in
+            git/*/* | git/)
+                echo "ERROR: ${path}: a bare checkout has to be directly in ~/git"
+                status=1
+                continue
+                ;;
+            git/*) ;;
+            *)
+                echo "ERROR: ${path}: a bare checkout has to be in ~/git (or add 'plain')"
+                status=1
+                continue
+                ;;
+        esac
+    fi
+
+    if [ ! -e "${dest}" ]; then
+        if [ "${mode}" = check ]; then
+            echo "DRIFT: ${dest} is not cloned (${url})"
+            status=1
+        elif [ "${plain}" = 1 ]; then
+            echo "Cloning ${url} to ${dest} ..."
+            mkdir -p "$(dirname "${dest}")"
+            git clone "${url}" "${dest}" || status=1
+        else
+            echo "Cloning ${url} to ${dest} ..."
+            "${checkout}/bin/gclone" "${url}" "${path#git/}" || status=1
+        fi
+        continue
+    fi
+
+    if [ "${plain}" = 1 ]; then
+        gitdir="${dest}"
+        if [ -d "${dest}/.bare" ] || [ ! -e "${dest}/.git" ]; then
+            echo "DRIFT: ${dest} is not an ordinary clone"
+            status=1
+            continue
+        fi
+    else
+        gitdir="${dest}/.bare"
+        if [ ! -d "${gitdir}" ]; then
+            echo "DRIFT: ${dest} is not a bare checkout (see gconvert)"
+            status=1
+            continue
+        fi
+    fi
+    origin="$(git -C "${gitdir}" remote get-url origin 2>/dev/null || true)"
+    if [ "${origin}" != "${url}" ]; then
+        echo "DRIFT: origin of ${dest} is '${origin}', not ${url}"
+        status=1
+    fi
+done < <(
+    cat "${checkout}/repos"
+    [ ! -f "${local_list}" ] || cat "${local_list}"
+)
+
+# The extra remotes, once everything is cloned.
+while read -r plus path remote url rest; do
+    [ "${plus}" = + ] || continue
+    if [ -z "${url}" ] || [ -n "${rest}" ]; then
+        echo "ERROR: cannot read '+ ${path} ${remote} ${url} ${rest}'"
+        status=1
+        continue
+    fi
+    dest="${HOME}/${path}"
+    gitdir="${dest}"
+    [ ! -d "${dest}/.bare" ] || gitdir="${dest}/.bare"
+    # A repository that is not there was reported above, or failed to clone.
+    [ -e "${gitdir}" ] || continue
+    current="$(git -C "${gitdir}" remote get-url "${remote}" 2>/dev/null || true)"
+    if [ "${current}" = "${url}" ]; then
+        continue
+    elif [ -n "${current}" ]; then
+        echo "DRIFT: remote ${remote} of ${dest} is '${current}', not ${url}"
+        status=1
+    elif [ "${mode}" = check ]; then
+        echo "DRIFT: ${dest} has no remote ${remote} (${url})"
+        status=1
+    else
+        echo "Adding the remote ${remote} to ${dest} ..."
+        git -C "${gitdir}" remote add "${remote}" "${url}" || { status=1; continue; }
+        git -C "${gitdir}" fetch --quiet "${remote}" \
+            || echo "WARNING: could not fetch ${remote} in ${dest}"
+    fi
+done < <(
+    cat "${checkout}/repos"
+    [ ! -f "${local_list}" ] || cat "${local_list}"
+)
+
+exit "${status}"

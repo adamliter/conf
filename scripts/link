@@ -35,6 +35,12 @@ while IFS= read -r line; do
     dests+="${dest}"$'\n'
 
     if [ ! -e "${source}" ]; then
+        # On a new machine a repository outside ~/conf may not be cloned yet
+        # (see "My repositories"), and that must not stop the bootstrap.
+        if [ "${mode}" = apply ] && [ "${source#"${conf}/"}" = "${source}" ]; then
+            echo "WARNING: ${source} does not exist yet; not linking ${dest}"
+            continue
+        fi
         echo "ERROR: ${source} does not exist (needed for ${dest})"
         status=1
         continue
