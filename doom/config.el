@@ -184,6 +184,9 @@ hundredths of a second."
         (append emojify-inhibit-major-modes '(rustic-mode vterm-mode magit-mode))))
 
 (with-eval-after-load 'magit
+  ;; Git hooks (prek) run under Magit's pty, so they print color escapes.
+  ;; Render them once the process finishes.
+  (setq magit-process-apply-ansi-colors t)
   (magit-delta-mode +1)
   (magit-todos-mode +1))
 (with-eval-after-load 'magit-delta
