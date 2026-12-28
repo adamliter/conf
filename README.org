@@ -4839,6 +4839,11 @@ module is on in =doom/init.el= for these frames. It gives:
 - the macOS clipboard for kill and yank, through =pbcopy= and =pbpaste=;
 - a cursor that changes shape with the Evil state.
 
+=doom/config.el= also turns on =xterm-mouse-mode= for these frames, so a
+click moves point or selects a window and the wheel scrolls. Emacs then
+gets the mouse, so to select text for the terminal's own copy, hold
+Shift (or Option) while dragging.
+
 What a terminal frame still cannot do:
 
 - Cmd key bindings (=s-s=, =s-c=, ...): Ghostty and Herdr keep the Cmd key.

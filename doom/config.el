@@ -183,6 +183,11 @@ hundredths of a second."
   (setq emojify-inhibit-major-modes
         (append emojify-inhibit-major-modes '(rustic-mode vterm-mode magit-mode))))
 
+;; The mouse in terminal frames (ec): clicking moves point and picks windows,
+;; and the wheel scrolls.  Doom's tty module leaves this to Emacs from version
+;; 31 on, and Emacs does not turn it on with TERM=xterm-emacs.
+(add-hook 'tty-setup-hook #'xterm-mouse-mode)
+
 (with-eval-after-load 'magit
   ;; Git hooks (prek) run under Magit's pty, so they print color escapes.
   ;; Render them once the process finishes.
