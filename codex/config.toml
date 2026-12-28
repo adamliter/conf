@@ -1,0 +1,42 @@
+check_for_update_on_startup = false
+default_permissions = "secrets-safe"
+
+[analytics]
+enabled = false
+
+[feedback]
+enabled = false
+
+[tui]
+status_line = ["model-with-reasoning", "project-name", "git-branch", "context-used", "five-hour-limit", "weekly-limit"]
+
+[shell_environment_policy]
+ignore_default_excludes = false
+
+[permissions.secrets-safe]
+description = "Workspace access, without credentials"
+extends = ":workspace"
+
+[permissions.secrets-safe.filesystem]
+"~/.ssh" = "deny"
+"~/.gnupg" = "deny"
+"~/.password-store" = "deny"
+"~/.aws/sso/cache" = "deny"
+"~/.aws/cli/cache" = "deny"
+"~/.aws/credentials" = "deny"
+"~/.kube/config" = "deny"
+"~/.claude/settings.json" = "deny"
+"~/.codex/auth.json" = "deny"
+"~/.bash_history" = "deny"
+"~/.netrc" = "deny"
+"~/.git-credentials" = "deny"
+
+[permissions.secrets-safe.filesystem.":workspace_roots"]
+"**/.env" = "deny"
+"**/.env.local" = "deny"
+"**/.env.dev" = "deny"
+"**/.env.prod" = "deny"
+"**/.env.development" = "deny"
+"**/.env.test" = "deny"
+"**/.env.production" = "deny"
+"**/.env.*.local" = "deny"

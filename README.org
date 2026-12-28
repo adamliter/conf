@@ -1854,6 +1854,138 @@ OpenAI's coding agent for the terminal.
 cask "codex"
 #+end_src
 
+*** Configuration
+
+Only =codex/config.toml= is tracked, and it must not contain secrets. The
+rest of =~/.codex= is state: the login in =auth.json=, history, sessions and
+databases.
+
+=~/.codex/config.toml= is not a symlink to the tracked file, for the same
+reason as Claude Code's settings. Codex and the ChatGPT app write to it:
+project trust levels, plugins, the hash of the Herdr hook, an MCP server
+and interface state. Codex has no include mechanism, so =bootstrap.sh=
+merges the tracked file into the live one with =yq=, which reads and
+writes TOML: the tracked values win and everything else is kept. =yq=
+writes the whole file again, so its layout changes, but the live file is
+written by programs and has no comments to lose. The new file is created
+with mode 600, and a =yq= failure stops the bootstrap with the live file
+untouched.
+
+The settings, which follow those for Claude Code where Codex has an
+equivalent:
+
+- =analytics= and =feedback= are off.
+- Codex does not look for updates when it starts, because Homebrew
+  updates it.
+- =tui.status_line= lists built-in items (a command cannot be used): the
+  model and reasoning effort, the project, the branch, the context used,
+  and the five-hour and weekly usage limits. No theme is set: without
+  one Codex chooses a light or a dark syntax theme to suit the terminal.
+- =shell_environment_policy.ignore_default_excludes = false= removes
+  environment variables whose names contain =KEY=, =SECRET= or =TOKEN= from
+  the commands that Codex runs.
+- =default_permissions= selects the =secrets-safe= permission profile. It
+  extends the built-in =:workspace= profile (commands may write in the
+  workspace and in the temporary directories, and read elsewhere) and
+  denies the same credentials as Claude Code's =permissions.deny=: in the
+  home directory, =~/.ssh=, =~/.gnupg=, =~/.password-store=, the AWS caches
+  and =~/.aws/credentials=, =~/.kube/config=, the live Claude Code settings,
+  Codex's own =auth.json=, =~/.bash_history=, =~/.netrc= and
+  =~/.git-credentials=; and =.env= files anywhere in the workspace
+  (=.env.example= stays readable).
+
+Permission profiles are in beta and have limits. The profile is enforced
+by the macOS sandbox on the commands that Codex runs, so, unlike Claude
+Code's list, it does stop =cat .env=. It does not cover MCP servers,
+plugins, or a command that I approve to run outside the sandbox. A =.env=
+file outside the workspace is not denied, because glob patterns are only
+supported relative to the workspace. Codex ignores the profile
+altogether when =sandbox_mode= is set in any configuration file or
+=--sandbox= is given. A sandboxed command cannot sign a commit or use an
+SSH key either, since =~/.gnupg= and =~/.ssh= are denied.
+
+To test the profile without starting a session, run a command in the
+sandbox: =codex sandbox -P secrets-safe -C <directory> -- cat .env= must
+fail.
+
+#+begin_src toml :eval no :exports code :tangle codex/config.toml :mkdirp yes :padline no
+check_for_update_on_startup = false
+default_permissions = "secrets-safe"
+
+[analytics]
+enabled = false
+
+[feedback]
+enabled = false
+
+[tui]
+status_line = ["model-with-reasoning", "project-name", "git-branch", "context-used", "five-hour-limit", "weekly-limit"]
+
+[shell_environment_policy]
+ignore_default_excludes = false
+
+[permissions.secrets-safe]
+description = "Workspace access, without credentials"
+extends = ":workspace"
+
+[permissions.secrets-safe.filesystem]
+"~/.ssh" = "deny"
+"~/.gnupg" = "deny"
+"~/.password-store" = "deny"
+"~/.aws/sso/cache" = "deny"
+"~/.aws/cli/cache" = "deny"
+"~/.aws/credentials" = "deny"
+"~/.kube/config" = "deny"
+"~/.claude/settings.json" = "deny"
+"~/.codex/auth.json" = "deny"
+"~/.bash_history" = "deny"
+"~/.netrc" = "deny"
+"~/.git-credentials" = "deny"
+
+[permissions.secrets-safe.filesystem.":workspace_roots"]
+"**/.env" = "deny"
+"**/.env.local" = "deny"
+"**/.env.dev" = "deny"
+"**/.env.prod" = "deny"
+"**/.env.development" = "deny"
+"**/.env.test" = "deny"
+"**/.env.production" = "deny"
+"**/.env.*.local" = "deny"
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+mkdir -p ~/.codex
+if [ -f ~/.codex/config.toml ]; then
+    if ! (
+        umask 077
+        yq eval-all --input-format toml --output-format toml \
+            'select(fileIndex == 0) * select(fileIndex == 1)' \
+            ~/.codex/config.toml ~/conf/codex/config.toml > ~/.codex/config.toml.new
+    ); then
+        rm -f ~/.codex/config.toml.new
+        echo "ERROR: could not merge codex/config.toml into ~/.codex/config.toml" >&2
+        exit 1
+    fi
+    mv ~/.codex/config.toml.new ~/.codex/config.toml
+else
+    cp ~/conf/codex/config.toml ~/.codex/config.toml
+fi
+chmod 600 ~/.codex/config.toml
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+if [ -f "${HOME}/.codex/config.toml" ]; then
+    # jq's * replaces arrays, so the live status line must equal the tracked one.
+    jq -e -s '(.[0] * .[1]) == .[0]' \
+        <(yq --input-format toml --output-format json '.' "${HOME}/.codex/config.toml") \
+        <(yq --input-format toml --output-format json '.' "${repo}/codex/config.toml") >/dev/null \
+        || drift "${HOME}/.codex/config.toml does not contain codex/config.toml (run bootstrap.sh apply)"
+    [ "$(stat -f %Lp "${HOME}/.codex/config.toml")" = 600 ] || drift "${HOME}/.codex/config.toml is not mode 600"
+else
+    drift "${HOME}/.codex/config.toml does not exist"
+fi
+#+end_src
+
 ** coreutils
 
 *** Installation

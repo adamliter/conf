@@ -45,6 +45,16 @@ if [ -f "${HOME}/.claude/settings.json" ]; then
 else
     drift "${HOME}/.claude/settings.json does not exist"
 fi
+if [ -f "${HOME}/.codex/config.toml" ]; then
+    # jq's * replaces arrays, so the live status line must equal the tracked one.
+    jq -e -s '(.[0] * .[1]) == .[0]' \
+        <(yq --input-format toml --output-format json '.' "${HOME}/.codex/config.toml") \
+        <(yq --input-format toml --output-format json '.' "${repo}/codex/config.toml") >/dev/null \
+        || drift "${HOME}/.codex/config.toml does not contain codex/config.toml (run bootstrap.sh apply)"
+    [ "$(stat -f %Lp "${HOME}/.codex/config.toml")" = 600 ] || drift "${HOME}/.codex/config.toml is not mode 600"
+else
+    drift "${HOME}/.codex/config.toml does not exist"
+fi
 run_check "${repo}/scripts/emacs-apps" check
 [ -f "${HOME}/Library/LaunchAgents/sh.brew.emacs-plus@31.plist" ] \
     || drift "the Emacs daemon is not set up to start at login (brew services start emacs-plus@31)"

@@ -104,6 +104,23 @@ else
     cp ~/conf/claude/settings.json ~/.claude/settings.json
 fi
 chmod 600 ~/.claude/settings.json
+mkdir -p ~/.codex
+if [ -f ~/.codex/config.toml ]; then
+    if ! (
+        umask 077
+        yq eval-all --input-format toml --output-format toml \
+            'select(fileIndex == 0) * select(fileIndex == 1)' \
+            ~/.codex/config.toml ~/conf/codex/config.toml > ~/.codex/config.toml.new
+    ); then
+        rm -f ~/.codex/config.toml.new
+        echo "ERROR: could not merge codex/config.toml into ~/.codex/config.toml" >&2
+        exit 1
+    fi
+    mv ~/.codex/config.toml.new ~/.codex/config.toml
+else
+    cp ~/conf/codex/config.toml ~/.codex/config.toml
+fi
+chmod 600 ~/.codex/config.toml
 "${HOME}/conf/scripts/emacs-apps" \
     || echo "WARNING: Emacs.app was not copied to /Applications; quit Emacs and run bootstrap.sh apply again."
 if [ ! -f "${HOME}/Library/LaunchAgents/sh.brew.emacs-plus@31.plist" ]; then
