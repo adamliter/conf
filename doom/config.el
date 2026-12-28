@@ -168,3 +168,43 @@
 (require 'just-ts-mode)
 (unless (treesit-ready-p 'just t)
   (just-ts-mode-install-grammar))
+
+;; Tree-sitter grammars for the modules in init.el. Doom registers a pinned
+;; recipe for each of them (`treesit-language-source-alist'), and installs a
+;; missing grammar only after asking (`treesit-auto-install-grammar' is `ask').
+;; This installs all of the missing ones at once, without asking. It needs a C
+;; compiler (the Xcode command line tools). scripts/treesit-grammars runs it
+;; from the bootstrap, in an Emacs daemon; run it by hand after Doom updates its
+;; recipes. The list is in the file `treesit-grammars' next to this one, one
+;; grammar per line, because that script reads it too.
+(defvar adamliter/treesit-grammars
+  (with-temp-buffer
+    (insert-file-contents (expand-file-name "treesit-grammars" doom-user-dir))
+    (mapcar #'intern (split-string (buffer-string) "[ \t\n]+" t)))
+  "Grammars that `adamliter/treesit-install-grammars' installs.")
+
+(defun adamliter/treesit-install-grammars ()
+  "Install every missing grammar in `adamliter/treesit-grammars', without asking.
+Return the list of grammars that are still missing."
+  (interactive)
+  (require 'treesit)
+  ;; The grammars are public repositories. Ignore ~/.gitconfig, which rewrites
+  ;; GitHub URLs to SSH, so that no SSH key or agent prompt is involved.
+  (let ((process-environment (cons "GIT_CONFIG_GLOBAL=/dev/null" process-environment))
+        installed failed)
+    (dolist (lang adamliter/treesit-grammars)
+      (unless (treesit-language-available-p lang)
+        (if (not (alist-get lang treesit-language-source-alist))
+            (push lang failed)
+          ;; `treesit-install-language-grammar' reports a failed build as a
+          ;; warning and returns normally, so check that the grammar loads.
+          (condition-case err
+              (treesit-install-language-grammar lang)
+            (error (message "Installing the %s grammar failed: %s"
+                            lang (error-message-string err))))
+          (if (treesit-language-available-p lang)
+              (push lang installed)
+            (push lang failed)))))
+    (message "Tree-sitter grammars installed: %s; failed or without a recipe: %s"
+             (or (reverse installed) "none") (or (reverse failed) "none"))
+    (nreverse failed)))

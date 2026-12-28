@@ -62,6 +62,7 @@ else
         /opt/homebrew/bin/bash -lc '"${HOME}/.config/emacs/bin/doom" install --force --no-config --no-env --no-install'
 fi
 "${HOME}/conf/scripts/doom-sync"
+"${HOME}/conf/scripts/treesit-grammars"
 emacs --batch \
   --eval="(progn
   (require 'org)

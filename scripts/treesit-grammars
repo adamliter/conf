@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -o errexit
+set -o nounset
+set -o pipefail
+
+mode="${1:-apply}"
+case "${mode}" in
+    apply | check) ;;
+    *)
+        echo "Usage: $0 [apply|check]" >&2
+        exit 2
+        ;;
+esac
+
+list="${HOME}/.config/doom/treesit-grammars"
+dir="${HOME}/.config/emacs/.local/etc/tree-sitter"
+
+missing=()
+while IFS= read -r lang; do
+    [ -n "${lang}" ] || continue
+    [ -e "${dir}/libtree-sitter-${lang}.dylib" ] || missing+=("${lang}")
+done < "${list}"
+
+if [ "${#missing[@]}" -eq 0 ]; then
+    exit 0
+fi
+
+if [ "${mode}" = check ]; then
+    echo "DRIFT: tree-sitter grammars are not installed: ${missing[*]}"
+    exit 1
+fi
+
+echo "Installing the tree-sitter grammars ${missing[*]} ..."
+# A name that is unique to this run, so that the daemon does not touch the
+# server of a running Emacs. It has to be short (Emacs rejects a long daemon
+# name), and TMPDIR is fixed so that emacs and emacsclient agree on where the
+# socket is.
+export TMPDIR=/tmp
+socket="conf-treesit-$$"
+stop_daemon() {
+    emacsclient -s "${socket}" --eval '(kill-emacs)' >/dev/null 2>&1 || true
+}
+trap stop_daemon EXIT
+
+emacs --bg-daemon="${socket}" >/dev/null 2>&1
+failed="$(emacsclient -s "${socket}" --eval '(adamliter/treesit-install-grammars)')"
+if [ "${failed}" != nil ]; then
+    echo "ERROR: these tree-sitter grammars are still missing: ${failed}"
+    exit 1
+fi

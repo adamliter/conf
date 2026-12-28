@@ -869,6 +869,88 @@ rm -f "${incomplete}"
 run_check "${repo}/scripts/doom-sync" check
 #+end_src
 
+***** Tree-sitter grammars
+
+Doom opens many modes with tree-sitter, and each needs its grammar, a
+compiled library in =~/.config/emacs/.local/etc/tree-sitter=. Doom
+installs a missing one only after asking (=treesit-auto-install-grammar=
+stays at =ask=). =scripts/treesit-grammars= installs them all up front. The
+list is =doom/treesit-grammars=, one grammar per line, and =doom/config.el=
+reads it too. The =just= grammar is not in the list: Doom has no recipe
+for it, and =just-ts-mode= installs its own from =doom/config.el=.
+
+Doom registers its pinned recipes for the grammars only inside a running
+Emacs, and starting Doom in batch mode does not load them. So the script
+starts a throwaway Emacs daemon on its own socket (a running Emacs is
+not touched), calls =adamliter/treesit-install-grammars= from
+=doom/config.el= in it, and stops the daemon. That command installs every
+missing grammar without asking. It clones over HTTPS and not the SSH
+rewrite in =~/.gitconfig=, since the grammars are public, and it needs the
+Xcode command line tools. =scripts/treesit-grammars check= only looks for
+the libraries, so it is fast, and it prints =DRIFT= for each missing one.
+After Doom updates its recipes, run =M-x
+adamliter/treesit-install-grammars= to get any grammar that is missing.
+
+#+begin_src sh :eval no :exports code :tangle scripts/treesit-grammars :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
+set -o errexit
+set -o nounset
+set -o pipefail
+
+mode="${1:-apply}"
+case "${mode}" in
+    apply | check) ;;
+    ,*)
+        echo "Usage: $0 [apply|check]" >&2
+        exit 2
+        ;;
+esac
+
+list="${HOME}/.config/doom/treesit-grammars"
+dir="${HOME}/.config/emacs/.local/etc/tree-sitter"
+
+missing=()
+while IFS= read -r lang; do
+    [ -n "${lang}" ] || continue
+    [ -e "${dir}/libtree-sitter-${lang}.dylib" ] || missing+=("${lang}")
+done < "${list}"
+
+if [ "${#missing[@]}" -eq 0 ]; then
+    exit 0
+fi
+
+if [ "${mode}" = check ]; then
+    echo "DRIFT: tree-sitter grammars are not installed: ${missing[*]}"
+    exit 1
+fi
+
+echo "Installing the tree-sitter grammars ${missing[*]} ..."
+# A name that is unique to this run, so that the daemon does not touch the
+# server of a running Emacs. It has to be short (Emacs rejects a long daemon
+# name), and TMPDIR is fixed so that emacs and emacsclient agree on where the
+# socket is.
+export TMPDIR=/tmp
+socket="conf-treesit-$$"
+stop_daemon() {
+    emacsclient -s "${socket}" --eval '(kill-emacs)' >/dev/null 2>&1 || true
+}
+trap stop_daemon EXIT
+
+emacs --bg-daemon="${socket}" >/dev/null 2>&1
+failed="$(emacsclient -s "${socket}" --eval '(adamliter/treesit-install-grammars)')"
+if [ "${failed}" != nil ]; then
+    echo "ERROR: these tree-sitter grammars are still missing: ${failed}"
+    exit 1
+fi
+#+end_src
+
+#+begin_src sh
+"${HOME}/conf/scripts/treesit-grammars"
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+run_check "${repo}/scripts/treesit-grammars" check
+#+end_src
+
 **** Tangle away
 
 Next, the script tangles the file =${HOME}/conf/README.org= in order to
