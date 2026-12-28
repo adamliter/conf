@@ -82,6 +82,13 @@ else
     echo "Setting shell to Homebrew's bash ..."
     chsh -s /opt/homebrew/bin/bash
 fi
+"${HOME}/conf/scripts/emacs-apps" \
+    || echo "WARNING: Emacs.app was not copied to /Applications; quit Emacs and run bootstrap.sh apply again."
+if [ ! -f "${HOME}/Library/LaunchAgents/sh.brew.emacs-plus@31.plist" ]; then
+    echo "Starting the Emacs daemon at login ..."
+    brew services start emacs-plus@31 \
+        || echo "WARNING: could not start the Emacs daemon; run brew services start emacs-plus@31."
+fi
 gh_stack_tag="v0.3.0"
 gh_stack_dir="${XDG_DATA_HOME:-${HOME}/.local/share}/gh/extensions/gh-stack"
 if [ ! -d "${gh_stack_dir}" ]; then

@@ -1599,7 +1599,99 @@ brew "editorconfig"
 
 *** Installation
 
-This is already installed up above for bootstrapping.
+The formula is already installed up above for bootstrapping. It builds
+=Emacs.app= and =Emacs Client.app= inside its keg
+(=/opt/homebrew/opt/emacs-plus@31=), and they have to be in =/Applications=
+for Spotlight, Launchpad, and the Dock. They are copies, not symlinks:
+Spotlight does not list a symlinked app, and a symlink resolves to the
+versioned path in the Cellar, which changes with every upgrade (and can
+reset the permissions macOS has granted the app). A copy goes stale
+after =brew upgrade emacs-plus=, so =bootstrap.sh check= compares both with
+the keg, and =bootstrap.sh apply= copies them again. Quit Emacs first: the
+script will not replace a running app, and says so instead.
+
+Emacs runs as a daemon that =brew services= starts at login. Open a frame
+in it with =Emacs Client.app= (from Spotlight), which runs =emacsclient -c
+-n -a ''=; =ec= and git's editor use the same daemon. Only one Emacs can
+own the server socket. If =Emacs.app= itself is open (or macOS reopens it
+at login), it takes the socket, and the daemon fails with "Another
+instance of Emacs is running the server"; if the daemon wins, a second
+=Emacs.app= is a separate Emacs that =emacsclient= cannot reach. So do not
+open =Emacs.app= from =/Applications=. =Emacs Client.app= quits as soon as it
+has made the frame, so macOS has nothing to reopen at login.
+
+#+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+"${HOME}/conf/scripts/emacs-apps" \
+    || echo "WARNING: Emacs.app was not copied to /Applications; quit Emacs and run bootstrap.sh apply again."
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+run_check "${repo}/scripts/emacs-apps" check
+#+end_src
+
+The daemon is the =brew services= agent for the formula. The bootstrap
+starts it only when its LaunchAgent is missing, so a daemon that lost
+the race to a running Emacs is not a failure here, and =bootstrap.sh
+check= tests that the agent is installed, not that the daemon is running.
+
+#+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+if [ ! -f "${HOME}/Library/LaunchAgents/sh.brew.emacs-plus@31.plist" ]; then
+    echo "Starting the Emacs daemon at login ..."
+    brew services start emacs-plus@31 \
+        || echo "WARNING: could not start the Emacs daemon; run brew services start emacs-plus@31."
+fi
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+[ -f "${HOME}/Library/LaunchAgents/sh.brew.emacs-plus@31.plist" ] \
+    || drift "the Emacs daemon is not set up to start at login (brew services start emacs-plus@31)"
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle scripts/emacs-apps :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
+set -o errexit
+set -o nounset
+set -o pipefail
+
+mode="${1:-apply}"
+case "${mode}" in
+    apply | check) ;;
+    *)
+        echo "Usage: $0 [apply|check]" >&2
+        exit 2
+        ;;
+esac
+
+keg=/opt/homebrew/opt/emacs-plus@31
+status=0
+for app in "Emacs.app" "Emacs Client.app"; do
+    src="${keg}/${app}"
+    dest="/Applications/${app}"
+    if [ ! -d "${src}" ]; then
+        echo "DRIFT: ${src} does not exist; emacs-plus is not installed"
+        status=1
+        continue
+    fi
+    if diff -rq "${src}" "${dest}" >/dev/null 2>&1; then
+        continue
+    fi
+    if [ "${mode}" = check ]; then
+        echo "DRIFT: ${dest} is missing or differs from ${src}; quit Emacs and run bootstrap.sh apply"
+        status=1
+        continue
+    fi
+    if pgrep -f "${dest}/Contents/MacOS/" >/dev/null 2>&1; then
+        echo "WARNING: ${app} is running; quit it and run bootstrap.sh apply again to update it"
+        status=1
+        continue
+    fi
+    echo "Copying ${app} to /Applications ..."
+    rm -rf "${dest}.new"
+    ditto "${src}" "${dest}.new"
+    rm -rf "${dest}"
+    mv "${dest}.new" "${dest}"
+done
+exit "${status}"
+#+end_src
 
 *** Configuration
 :PROPERTIES:

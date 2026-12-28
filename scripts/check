@@ -30,6 +30,9 @@ run_check "${repo}/scripts/treesit-grammars" check
 grep -qx /opt/homebrew/bin/bash /etc/shells || drift "/etc/shells does not list /opt/homebrew/bin/bash"
 [ "$(dscl . -read "${HOME}" UserShell | awk '{print $2}')" = /opt/homebrew/bin/bash ] \
     || drift "the login shell is not /opt/homebrew/bin/bash"
+run_check "${repo}/scripts/emacs-apps" check
+[ -f "${HOME}/Library/LaunchAgents/sh.brew.emacs-plus@31.plist" ] \
+    || drift "the Emacs daemon is not set up to start at login (brew services start emacs-plus@31)"
 if command -v mise >/dev/null 2>&1; then
     if missing="$(cd "${HOME}" && mise ls --missing 2>&1)"; then
         [ -z "${missing}" ] || drift "mise tools are not installed: ${missing}"

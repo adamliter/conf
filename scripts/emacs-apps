@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -o errexit
+set -o nounset
+set -o pipefail
+
+mode="${1:-apply}"
+case "${mode}" in
+    apply | check) ;;
+    *)
+        echo "Usage: $0 [apply|check]" >&2
+        exit 2
+        ;;
+esac
+
+keg=/opt/homebrew/opt/emacs-plus@31
+status=0
+for app in "Emacs.app" "Emacs Client.app"; do
+    src="${keg}/${app}"
+    dest="/Applications/${app}"
+    if [ ! -d "${src}" ]; then
+        echo "DRIFT: ${src} does not exist; emacs-plus is not installed"
+        status=1
+        continue
+    fi
+    if diff -rq "${src}" "${dest}" >/dev/null 2>&1; then
+        continue
+    fi
+    if [ "${mode}" = check ]; then
+        echo "DRIFT: ${dest} is missing or differs from ${src}; quit Emacs and run bootstrap.sh apply"
+        status=1
+        continue
+    fi
+    if pgrep -f "${dest}/Contents/MacOS/" >/dev/null 2>&1; then
+        echo "WARNING: ${app} is running; quit it and run bootstrap.sh apply again to update it"
+        status=1
+        continue
+    fi
+    echo "Copying ${app} to /Applications ..."
+    rm -rf "${dest}.new"
+    ditto "${src}" "${dest}.new"
+    rm -rf "${dest}"
+    mv "${dest}.new" "${dest}"
+done
+exit "${status}"
