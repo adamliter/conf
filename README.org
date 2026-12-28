@@ -717,9 +717,14 @@ checkout is at another commit, =check= reports =DRIFT=, and apply fetches if
 it has to, moves =master= to the pin, and runs =doom sync -u=, which also
 moves the packages to the revisions that commit pins. It stops without
 changing anything if Doom's checkout has local changes or is not on
-=master=. Moving the checkout does not move the modules submodule, so the
-script updates the submodule as well, and treats a submodule that is not
-at its recorded commit as =DRIFT= too.
+=master=. If =doom sync= fails partway (for example at a question about a
+package whose upstream renamed its branch; answer it by running =doom
+sync -u= in a terminal, or fix the package's repository under
+=~/.config/emacs/.local/straight/repos=), the next run updates the
+packages again and rebuilds all of them, because a failed sync leaves
+some packages fetched but not compiled. Moving the checkout does not
+move the modules submodule, so the script updates the submodule as well,
+and treats a submodule that is not at its recorded commit as =DRIFT= too.
 
 #+begin_src sh :eval no :exports code :tangle scripts/doom-sync :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
 set -o errexit
@@ -739,6 +744,8 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 emacs_dir="${HOME}/.config/emacs"
 doom="${emacs_dir}/bin/doom"
 stamp="${XDG_STATE_HOME:-${HOME}/.local/state}/conf/doom-sync.sha256"
+# Present while a sync is running, and left behind by one that failed.
+incomplete="${stamp%.sha256}.incomplete"
 
 if [ ! -x "${doom}" ]; then
     echo "DRIFT: Doom Emacs is not installed"
@@ -758,7 +765,7 @@ current="${config_hash}
 ${emacs_version}
 ${pin}"
 
-if [ "${head}" = "${pin}" ] && [ -z "${stale_modules}" ] && [ -f "${stamp}" ] && [ "$(cat "${stamp}")" = "${current}" ]; then
+if [ "${head}" = "${pin}" ] && [ -z "${stale_modules}" ] && [ ! -e "${incomplete}" ] && [ -f "${stamp}" ] && [ "$(cat "${stamp}")" = "${current}" ]; then
     exit 0
 fi
 
@@ -788,6 +795,24 @@ if [ -n "${last_version}" ] && [ "${last_version}" != "${emacs_version}" ]; then
 fi
 if [ "${last_hash}" != "${config_hash}" ]; then
     reasons+=("init.el or packages.el changed since the last scripts/doom-sync")
+fi
+# The pin the last complete sync ran with. When it differs from the pin,
+# Doom may already be at the pin (an earlier run moved it and then failed
+# in doom sync), but the packages have not been updated for it yet.
+last_pin=""
+if [ -f "${stamp}" ]; then
+    last_pin="$(sed -n '3p' "${stamp}")"
+fi
+if [ "${last_pin}" != "${pin}" ] && [[ " ${sync_args[*]} " != *" -u "* ]]; then
+    sync_args+=(-u)
+    reasons+=("the packages have not been updated since doom-rev changed")
+fi
+# A sync that fails partway has fetched new sources for some packages
+# without compiling them, and the next sync sees those as up to date. So
+# after a failed sync, rebuild everything.
+if [ -e "${incomplete}" ] && [[ " ${sync_args[*]} " != *" --rebuild "* ]]; then
+    sync_args+=(--rebuild)
+    reasons+=("the last sync did not finish, so the packages need a rebuild")
 fi
 if [ "${#reasons[@]}" -eq 0 ]; then
     reasons+=("the record of the last sync is out of date")
@@ -827,11 +852,13 @@ if [ "${head}" != "${pin}" ] || [ -n "${stale_modules}" ]; then
 fi
 
 echo "Synchronizing Doom Emacs (${reason}) ..."
+mkdir -p "$(dirname "${stamp}")"
+: > "${incomplete}"
 env -i HOME="${HOME}" USER="${USER}" LOGNAME="${LOGNAME:-${USER}}" TERM="${TERM:-dumb}" \
     SHELL=/opt/homebrew/bin/bash PATH=/usr/bin:/bin:/usr/sbin:/sbin \
     /opt/homebrew/bin/bash -lc "'${doom}' ${sync_args[*]}"
-mkdir -p "$(dirname "${stamp}")"
 echo "${current}" > "${stamp}"
+rm -f "${incomplete}"
 #+end_src
 
 #+begin_src sh
