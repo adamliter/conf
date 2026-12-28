@@ -26,8 +26,8 @@ if [ "$0" = "${BOOTSTRAP_COPY}" ]; then
     rm -f "$0"
 fi
 cd "${HOME}"
-if [ ! -f "${HOME}/conf/README.org" ]; then
-    echo "Clone this repository into ~/conf before running this script." >&2
+if [ ! -f "${HOME}/conf/main/README.org" ]; then
+    echo "Clone this repository into ~/conf and run bin/gconvert ~/conf before running this script." >&2
     exit 1
 fi
 if type brew >/dev/null 2>&1; then
@@ -40,39 +40,39 @@ else
     eval "$(/opt/homebrew/bin/brew shellenv)"
 fi
 brew trust d12frosted/emacs-plus
-"${HOME}/conf/scripts/link" apply
+"${HOME}/conf/main/scripts/link" apply
 if xcode-select -p >/dev/null 2>&1; then
     echo "XCode command line tools are already installed ..."
 else
     echo "Installing XCode command line tools ..."
     xcode-select --install
 fi
-brew bundle install --no-upgrade --file="${HOME}/conf/Brewfile" \
+brew bundle install --no-upgrade --file="${HOME}/conf/main/Brewfile" \
     || echo "WARNING: some Brewfile entries were not installed (the App Store applications need the App Store to be signed in); fix them and run bootstrap.sh apply again."
 if [ -x "${HOME}/.config/emacs/bin/doom" ]; then
     echo "Doom Emacs is already installed ..."
 else
     echo "Cloning the doomemacs repository ..."
     git clone https://github.com/doomemacs/doomemacs ~/.config/emacs
-    git -C "${HOME}/.config/emacs" reset --hard "$(cat "${HOME}/conf/doom-rev")"
+    git -C "${HOME}/.config/emacs" reset --hard "$(cat "${HOME}/conf/main/doom-rev")"
     git -C "${HOME}/.config/emacs" submodule update --force --init --recursive
     echo "Installing Doom Emacs ..."
     env -i HOME="${HOME}" USER="${USER}" LOGNAME="${LOGNAME:-${USER}}" TERM="${TERM:-dumb}" \
         SHELL=/opt/homebrew/bin/bash PATH=/usr/bin:/bin:/usr/sbin:/sbin \
         /opt/homebrew/bin/bash -lc '"${HOME}/.config/emacs/bin/doom" install --force --no-config --no-env --no-install'
 fi
-"${HOME}/conf/scripts/doom-sync"
-"${HOME}/conf/scripts/treesit-grammars"
+"${HOME}/conf/main/scripts/doom-sync"
+"${HOME}/conf/main/scripts/treesit-grammars"
 emacs --batch \
   --eval="(progn
   (require 'org)
   (setq org-confirm-babel-evaluate nil)
-  (find-file \"~/conf/README.org\")
+  (find-file \"~/conf/main/README.org\")
   (org-babel-tangle)
   (kill-buffer))"
-"${HOME}/conf/scripts/repos" apply \
+"${HOME}/conf/main/scripts/repos" apply \
     || echo "WARNING: some repositories were not cloned; fix that and run scripts/repos apply."
-"${HOME}/conf/scripts/link" apply
+"${HOME}/conf/main/scripts/link" apply
 if ! grep -qx /opt/homebrew/bin/bash /etc/shells; then
     echo "Adding Homebrew's bash to possible login shells ..."
     sudo bash -c "echo /opt/homebrew/bin/bash >> /etc/shells"
@@ -96,7 +96,7 @@ if [ -f ~/.claude/settings.json ]; then
             | if ($live.permissions.allow // $tracked.permissions.allow)
               then .permissions.allow = ((($live.permissions.allow // []) + ($tracked.permissions.allow // [])) | unique)
               else . end' \
-            ~/.claude/settings.json ~/conf/claude/settings.json > ~/.claude/settings.json.new
+            ~/.claude/settings.json ~/conf/main/claude/settings.json > ~/.claude/settings.json.new
     ); then
         rm -f ~/.claude/settings.json.new
         echo "ERROR: could not merge claude/settings.json into ~/.claude/settings.json" >&2
@@ -104,7 +104,7 @@ if [ -f ~/.claude/settings.json ]; then
     fi
     mv ~/.claude/settings.json.new ~/.claude/settings.json
 else
-    cp ~/conf/claude/settings.json ~/.claude/settings.json
+    cp ~/conf/main/claude/settings.json ~/.claude/settings.json
 fi
 chmod 600 ~/.claude/settings.json
 mkdir -p ~/.codex
@@ -113,7 +113,7 @@ if [ -f ~/.codex/config.toml ]; then
         umask 077
         yq eval-all --input-format toml --output-format toml \
             'select(fileIndex == 0) * select(fileIndex == 1)' \
-            ~/.codex/config.toml ~/conf/codex/config.toml > ~/.codex/config.toml.new
+            ~/.codex/config.toml ~/conf/main/codex/config.toml > ~/.codex/config.toml.new
     ); then
         rm -f ~/.codex/config.toml.new
         echo "ERROR: could not merge codex/config.toml into ~/.codex/config.toml" >&2
@@ -121,10 +121,10 @@ if [ -f ~/.codex/config.toml ]; then
     fi
     mv ~/.codex/config.toml.new ~/.codex/config.toml
 else
-    cp ~/conf/codex/config.toml ~/.codex/config.toml
+    cp ~/conf/main/codex/config.toml ~/.codex/config.toml
 fi
 chmod 600 ~/.codex/config.toml
-"${HOME}/conf/scripts/emacs-apps" \
+"${HOME}/conf/main/scripts/emacs-apps" \
     || echo "WARNING: Emacs.app was not copied to /Applications; quit Emacs and run bootstrap.sh apply again."
 if [ ! -f "${HOME}/Library/LaunchAgents/sh.brew.emacs-plus@31.plist" ]; then
     echo "Starting the Emacs daemon at login ..."
@@ -156,7 +156,7 @@ mkdir -p ~/.config/opencode
 if [ -f ~/.config/opencode/cli.json ]; then
     if ! (
         umask 077
-        jq -s '.[0] * .[1]' ~/.config/opencode/cli.json ~/conf/opencode/cli.json \
+        jq -s '.[0] * .[1]' ~/.config/opencode/cli.json ~/conf/main/opencode/cli.json \
             > ~/.config/opencode/cli.json.new
     ); then
         rm -f ~/.config/opencode/cli.json.new
@@ -165,25 +165,25 @@ if [ -f ~/.config/opencode/cli.json ]; then
     fi
     mv ~/.config/opencode/cli.json.new ~/.config/opencode/cli.json
 else
-    cp ~/conf/opencode/cli.json ~/.config/opencode/cli.json
+    cp ~/conf/main/opencode/cli.json ~/.config/opencode/cli.json
 fi
 chmod 600 ~/.config/opencode/cli.json
 defaults write org.gpgtools.common UseKeychain NO
 defaults write org.gpgtools.common DisableKeychain -bool yes
 if ! grep -q 'setf24=' <<<"$(/usr/bin/infocmp -x xterm-emacs 2>/dev/null)"; then
-    /usr/bin/tic -x -o "${HOME}/.terminfo" ~/conf/terminfo/xterm-emacs.terminfo
+    /usr/bin/tic -x -o "${HOME}/.terminfo" ~/conf/main/terminfo/xterm-emacs.terminfo
 fi
 mise install go
 eval "$(mise env)"
 mise install node
 eval "$(mise env)"
-"${HOME}/conf/scripts/tools" apply \
+"${HOME}/conf/main/scripts/tools" apply \
     || echo "WARNING: some pinned tools were not installed; fix them and run bootstrap.sh apply again."
 mkdir -p "${HOME}/.config/herdr-app"
 if [ -f "${HOME}/.config/herdr-app/settings.json" ]; then
     if ! (
         umask 077
-        jq -s '.[0] * .[1]' "${HOME}/.config/herdr-app/settings.json" ~/conf/herdr-app/settings.json \
+        jq -s '.[0] * .[1]' "${HOME}/.config/herdr-app/settings.json" ~/conf/main/herdr-app/settings.json \
             > "${HOME}/.config/herdr-app/settings.json.new"
     ); then
         rm -f "${HOME}/.config/herdr-app/settings.json.new"
@@ -192,7 +192,7 @@ if [ -f "${HOME}/.config/herdr-app/settings.json" ]; then
     fi
     mv "${HOME}/.config/herdr-app/settings.json.new" "${HOME}/.config/herdr-app/settings.json"
 else
-    cp ~/conf/herdr-app/settings.json "${HOME}/.config/herdr-app/settings.json"
+    cp ~/conf/main/herdr-app/settings.json "${HOME}/.config/herdr-app/settings.json"
 fi
 thaw_profiles="${HOME}/Library/Application Support/Thaw/Profiles"
 mkdir -p "${thaw_profiles}"
@@ -200,15 +200,15 @@ if [ -z "$(find "${thaw_profiles}" -name '*.json' -print -quit)" ]; then
     if pgrep -xq Thaw; then
         echo "WARNING: Thaw is running, so its profiles were not copied; quit it and run bootstrap.sh apply again."
     else
-        cp ~/conf/thaw/Profiles/*.json "${thaw_profiles}/"
+        cp ~/conf/main/thaw/Profiles/*.json "${thaw_profiles}/"
     fi
 fi
-"${HOME}/conf/scripts/macos"
+"${HOME}/conf/main/scripts/macos"
 mkdir -p ~/Library/KeyBindings
-if ! cmp -s ~/conf/keybindings/DefaultKeyBinding.dict ~/Library/KeyBindings/DefaultKeyBinding.dict \
+if ! cmp -s ~/conf/main/keybindings/DefaultKeyBinding.dict ~/Library/KeyBindings/DefaultKeyBinding.dict \
     || [ -L ~/Library/KeyBindings/DefaultKeyBinding.dict ]; then
     rm -f ~/Library/KeyBindings/DefaultKeyBinding.dict
-    install -m 644 ~/conf/keybindings/DefaultKeyBinding.dict ~/Library/KeyBindings/DefaultKeyBinding.dict
+    install -m 644 ~/conf/main/keybindings/DefaultKeyBinding.dict ~/Library/KeyBindings/DefaultKeyBinding.dict
 fi
-"${HOME}/conf/bin/install-hooks" "${HOME}/conf" \
-    || echo "WARNING: could not install the prek hooks in ~/conf; run bin/install-hooks ~/conf."
+"${HOME}/conf/main/bin/install-hooks" "${HOME}/conf/main" \
+    || echo "WARNING: could not install the prek hooks in ~/conf/main; run bin/install-hooks ~/conf/main."

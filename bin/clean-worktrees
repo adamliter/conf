@@ -92,7 +92,7 @@ row() {
 }
 
 row repo branch state action
-for bare in "${root}"/*/.bare; do
+for bare in "${root}"/*/.bare "${HOME}/conf/.bare"; do
     [ -d "${bare}" ] || continue
     dir="${bare%/.bare}"
     repo="${dir##*/}"

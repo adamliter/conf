@@ -9,8 +9,9 @@ directory:
 ~/git/<repo>/<branch>/   one worktree per branch ("/" in the name becomes "-")
 ```
 
-`~/git/<repo>` is a container, not a working tree. `~/conf` (the dotfiles) is an
-ordinary clone in the home directory and is not part of this.
+`~/git/<repo>` is a container, not a working tree. `~/conf` (the dotfiles) has
+the same layout, in the home directory. The machine uses `~/conf/main`, so that
+worktree stays on `main`.
 
 ## Working here
 
@@ -47,7 +48,7 @@ Commit in that repository when the work is done, with a message that names the
 topic. Do not push unless asked. Research about a specific repository stays with
 that repository.
 
-## Commands (in ~/bin, documented in ~/conf/README.org)
+## Commands (in ~/bin, documented in ~/conf/main/README.org)
 
 - `gclone <repo|owner/repo|url>` clones into this layout. `gclone --plain` makes
   an ordinary clone.
@@ -58,5 +59,6 @@ that repository.
   only with `--yes`.
 - `prune-bare-branches` deletes local branches that only mirror the remote.
 
-The repositories that should exist on every machine are listed in `~/conf/repos`
-and `~/.config/conf/repos.local` (`~/conf/scripts/repos`).
+The repositories that should exist on every machine are listed in
+`~/conf/main/repos` and `~/.config/conf/repos.local`
+(`~/conf/main/scripts/repos`).

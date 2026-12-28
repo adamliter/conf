@@ -12,9 +12,9 @@ case "${mode}" in
         ;;
 esac
 
-# Links always point into ~/conf, even when this runs from another checkout
-# (such as a worktree); the list comes from the checkout this script is in.
-conf="${HOME}/conf"
+# Links always point into the main worktree, even when this runs from
+# another one; the list comes from the checkout this script is in.
+conf="${HOME}/conf/main"
 list="$(cd "$(dirname "$0")/.." && pwd)/links"
 status=0
 # Every destination in the list, one per line, for the orphan check.
@@ -24,7 +24,7 @@ while IFS= read -r line; do
     case "${line}" in '' | '#'*) continue ;; esac
     source="${line%% -> *}"
     # A source that starts with ~/ is in another repository in the home
-    # directory (see "ssh"); anything else is in ~/conf.
+    # directory (see "ssh"); anything else is in ~/conf/main.
     case "${source}" in
         [~]/*) source="${HOME}/${source:2}" ;;
         *) source="${conf}/${source}" ;;
@@ -35,7 +35,7 @@ while IFS= read -r line; do
     dests+="${dest}"$'\n'
 
     if [ ! -e "${source}" ]; then
-        # On a new machine a repository outside ~/conf may not be cloned yet
+        # On a new machine a repository other than this one may not be cloned yet
         # (see "My repositories"), and that must not stop the bootstrap.
         if [ "${mode}" = apply ] && [ "${source#"${conf}/"}" = "${source}" ]; then
             echo "WARNING: ${source} does not exist yet; not linking ${dest}"
@@ -71,7 +71,7 @@ while IFS= read -r line; do
     echo "Linked ${dest} -> ${source}"
 done < "${list}"
 
-# Symlinks into ~/conf that are not in the list (a link whose entry was
+# Symlinks into ~/conf (any worktree) that are not in the list (a link whose entry was
 # removed or renamed). Only a few places are searched: ~, ~/.config, and the
 # directory of every destination.
 if [ "${mode}" = check ]; then
@@ -79,13 +79,13 @@ if [ "${mode}" = check ]; then
         [ -d "${dir}" ] || continue
         while IFS= read -r found; do
             case "$(readlink "${found}")" in
-                "${conf}" | "${conf}"/*) ;;
+                "${HOME}/conf" | "${HOME}/conf"/*) ;;
                 *) continue ;;
             esac
             case "${dests}" in
                 *$'\n'"${found}"$'\n'*) ;;
                 *)
-                    echo "DRIFT: ${found} points into ${conf} but is not in links"
+                    echo "DRIFT: ${found} points into ${HOME}/conf but is not in links"
                     status=1
                     ;;
             esac

@@ -10,7 +10,7 @@ case "${1:-}" in
 esac
 
 failed=()
-for dir in "${HOME}/git/"*; do
+for dir in "${HOME}/git/"* "${HOME}/conf"; do
     [ ! -L "${dir}" ] || continue
     if [ -d "${dir}/.bare" ]; then
         repo="${dir}/.bare"

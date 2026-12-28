@@ -7,6 +7,14 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 export PATH="${HOME}/.local/bin:/opt/homebrew/bin:${PATH}"
 status=0
 
+# In a hook, git sets GIT_DIR and friends for a linked worktree (which is
+# what ~/conf/main is). The checks below ask git about other repositories,
+# and with those variables set every one of them would answer for this one.
+if command -v git >/dev/null 2>&1; then
+    # shellcheck disable=SC2046
+    unset $(git rev-parse --local-env-vars 2>/dev/null) || true
+fi
+
 drift() {
     echo "DRIFT: $*"
     status=1
@@ -111,5 +119,5 @@ if [ -L "${HOME}/Library/KeyBindings/DefaultKeyBinding.dict" ]; then
 elif ! cmp -s "${repo}/keybindings/DefaultKeyBinding.dict" "${HOME}/Library/KeyBindings/DefaultKeyBinding.dict"; then
     drift "${HOME}/Library/KeyBindings/DefaultKeyBinding.dict is not a copy of keybindings/DefaultKeyBinding.dict (run bootstrap.sh apply)"
 fi
-run_check "${repo}/bin/install-hooks" check "${HOME}/conf"
+run_check "${repo}/bin/install-hooks" check "${HOME}/conf/main"
 exit "${status}"

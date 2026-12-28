@@ -22,7 +22,7 @@ done
 
 tab="$(printf '\t')"
 
-for bare in "${HOME}/git/"*/.bare; do
+for bare in "${HOME}/git/"*/.bare "${HOME}/conf/.bare"; do
     [ -d "${bare}" ] || continue
     repo="$(basename "$(dirname "${bare}")")"
     [ -z "${only}" ] || [ "${only}" = "${repo}" ] || continue

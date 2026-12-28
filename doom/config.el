@@ -158,12 +158,11 @@ hundredths of a second."
   (projectile--cleanup-known-projects)
   (projectile-discover-projects-in-search-path))
 
-(setq projectile-project-search-path '(("~/git/" . 1) ("~/git/" . 2))
+(setq projectile-project-search-path '(("~/git/" . 1) ("~/git/" . 2) ("~/conf/" . 1))
       projectile-project-name-function #'adamliter/projectile-project-name
       projectile-ignored-project-function #'adamliter/projectile-ignored-project-p)
 
 (with-eval-after-load 'projectile
-  (projectile-add-known-project "~/conf/")
   (advice-add 'projectile-switch-project :before
               #'adamliter/projectile-refresh-known-projects))
 (setq auth-sources '("~/.authinfo.gpg"))

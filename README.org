@@ -51,12 +51,22 @@ so no SSH configuration file is needed for this.
 :END:
 
 To bootstrap the setup of a new machine, clone this repository into
-=~/conf= and run the =bootstrap.sh= script, described [[*=bootstrap.sh=][below]]:
+=~/conf=, turn the clone into a bare checkout (see =gconvert=), and run the
+=bootstrap.sh= script, described [[*=bootstrap.sh=][below]]:
 
 #+begin_src sh
 git clone git@github.com:adamliter/conf.git ~/conf
-~/conf/bootstrap.sh
+~/conf/bin/gconvert ~/conf
+~/conf/main/bootstrap.sh
 #+end_src
+
+This repository has the same layout as the ones in =~/git=: the repository
+is in =~/conf/.bare=, and each branch has a directory of its own. The
+machine uses =~/conf/main=: every symlink points into it, and the scripts
+run from it. So that worktree stays on the =main= branch, and work on
+another branch happens next to it (=git -C ~/conf worktree add <branch>=),
+where it changes nothing on the machine until it is merged and
+=~/conf/main= is updated.
 
 The script has two modes. =bootstrap.sh apply= (the default) sets the
 machine up. =bootstrap.sh check= changes nothing; it prints a =DRIFT= line
@@ -149,6 +159,14 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 export PATH="${HOME}/.local/bin:/opt/homebrew/bin:${PATH}"
 status=0
 
+# In a hook, git sets GIT_DIR and friends for a linked worktree (which is
+# what ~/conf/main is). The checks below ask git about other repositories,
+# and with those variables set every one of them would answer for this one.
+if command -v git >/dev/null 2>&1; then
+    # shellcheck disable=SC2046
+    unset $(git rev-parse --local-env-vars 2>/dev/null) || true
+fi
+
 drift() {
     echo "DRIFT: $*"
     status=1
@@ -172,11 +190,12 @@ Let's run the rest of the script from the home directory:
 cd "${HOME}"
 #+end_src
 
-The script expects this repository to already be cloned at =~/conf=:
+The script expects the =main= worktree of this repository to be at
+=~/conf/main=:
 
 #+begin_src sh
-if [ ! -f "${HOME}/conf/README.org" ]; then
-    echo "Clone this repository into ~/conf before running this script." >&2
+if [ ! -f "${HOME}/conf/main/README.org" ]; then
+    echo "Clone this repository into ~/conf and run bin/gconvert ~/conf before running this script." >&2
     exit 1
 fi
 #+end_src
@@ -231,13 +250,13 @@ a symlink aside (to =<destination>.bkp.<timestamp>=; it never deletes it),
 and links the rest. It prints a line only when it changes something, so
 running it again changes nothing. =scripts/link check= changes nothing and
 prints a =DRIFT= line for every link that is missing, is not a symlink, or
-points somewhere else, and also for a symlink into =~/conf= that is not in
-the list (an orphan, such as the link for an entry that was removed). It
-looks for orphans in =~=, =~/.config=, and the directory of every
-destination, not everywhere. It exits with 1 if there is any drift. Both
-only need =bash=, so I can run =~/conf/scripts/link apply= by itself on a
-Linux machine where I want my Bash configuration but don't want to
-install anything else.
+points somewhere else, and also for a symlink into =~/conf= (any worktree)
+that is not in the list (an orphan, such as the link for an entry that
+was removed). It looks for orphans in =~=, =~/.config=, and the directory of
+every destination, not everywhere. It exits with 1 if there is any
+drift. Both only need =bash=, so I can run =~/conf/main/scripts/link apply=
+by itself on a Linux machine where I want my Bash configuration but
+don't want to install anything else.
 
 #+begin_src sh :eval no :exports code :tangle scripts/link :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
 set -o errexit
@@ -253,9 +272,9 @@ case "${mode}" in
         ;;
 esac
 
-# Links always point into ~/conf, even when this runs from another checkout
-# (such as a worktree); the list comes from the checkout this script is in.
-conf="${HOME}/conf"
+# Links always point into the main worktree, even when this runs from
+# another one; the list comes from the checkout this script is in.
+conf="${HOME}/conf/main"
 list="$(cd "$(dirname "$0")/.." && pwd)/links"
 status=0
 # Every destination in the list, one per line, for the orphan check.
@@ -265,7 +284,7 @@ while IFS= read -r line; do
     case "${line}" in '' | '#'*) continue ;; esac
     source="${line%% -> *}"
     # A source that starts with ~/ is in another repository in the home
-    # directory (see "ssh"); anything else is in ~/conf.
+    # directory (see "ssh"); anything else is in ~/conf/main.
     case "${source}" in
         [~]/*) source="${HOME}/${source:2}" ;;
         ,*) source="${conf}/${source}" ;;
@@ -276,7 +295,7 @@ while IFS= read -r line; do
     dests+="${dest}"$'\n'
 
     if [ ! -e "${source}" ]; then
-        # On a new machine a repository outside ~/conf may not be cloned yet
+        # On a new machine a repository other than this one may not be cloned yet
         # (see "My repositories"), and that must not stop the bootstrap.
         if [ "${mode}" = apply ] && [ "${source#"${conf}/"}" = "${source}" ]; then
             echo "WARNING: ${source} does not exist yet; not linking ${dest}"
@@ -312,7 +331,7 @@ while IFS= read -r line; do
     echo "Linked ${dest} -> ${source}"
 done < "${list}"
 
-# Symlinks into ~/conf that are not in the list (a link whose entry was
+# Symlinks into ~/conf (any worktree) that are not in the list (a link whose entry was
 # removed or renamed). Only a few places are searched: ~, ~/.config, and the
 # directory of every destination.
 if [ "${mode}" = check ]; then
@@ -320,13 +339,13 @@ if [ "${mode}" = check ]; then
         [ -d "${dir}" ] || continue
         while IFS= read -r found; do
             case "$(readlink "${found}")" in
-                "${conf}" | "${conf}"/*) ;;
+                "${HOME}/conf" | "${HOME}/conf"/*) ;;
                 *) continue ;;
             esac
             case "${dests}" in
                 *$'\n'"${found}"$'\n'*) ;;
                 *)
-                    echo "DRIFT: ${found} points into ${conf} but is not in links"
+                    echo "DRIFT: ${found} points into ${HOME}/conf but is not in links"
                     status=1
                     ;;
             esac
@@ -345,7 +364,7 @@ exit "${status}"
 
 #+begin_src text :eval no :exports code :tangle links :padline no
 # Tangled from README.org. Do not edit this file; edit the README instead.
-# Format: <path in ~/conf> -> <path in ~>
+# Format: <path in this repository> -> <path in ~>
 # or:     ~/<path in ~> -> <path in ~>
 #+end_src
 
@@ -353,7 +372,7 @@ The script links everything before installing anything else, since the
 files that the links point to are tracked in this repository:
 
 #+begin_src sh
-"${HOME}/conf/scripts/link" apply
+"${HOME}/conf/main/scripts/link" apply
 #+end_src
 
 #+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
@@ -517,7 +536,7 @@ which would make every run of the bootstrap change the machine. Upgrade
 by hand with =brew upgrade=.
 
 #+begin_src sh
-brew bundle install --no-upgrade --file="${HOME}/conf/Brewfile" \
+brew bundle install --no-upgrade --file="${HOME}/conf/main/Brewfile" \
     || echo "WARNING: some Brewfile entries were not installed (the App Store applications need the App Store to be signed in); fix them and run bootstrap.sh apply again."
 #+end_src
 
@@ -678,7 +697,7 @@ if [ -x "${HOME}/.config/emacs/bin/doom" ]; then
 else
     echo "Cloning the doomemacs repository ..."
     git clone https://github.com/doomemacs/doomemacs ~/.config/emacs
-    git -C "${HOME}/.config/emacs" reset --hard "$(cat "${HOME}/conf/doom-rev")"
+    git -C "${HOME}/.config/emacs" reset --hard "$(cat "${HOME}/conf/main/doom-rev")"
     git -C "${HOME}/.config/emacs" submodule update --force --init --recursive
     echo "Installing Doom Emacs ..."
     env -i HOME="${HOME}" USER="${USER}" LOGNAME="${LOGNAME:-${USER}}" TERM="${TERM:-dumb}" \
@@ -875,7 +894,7 @@ rm -f "${incomplete}"
 #+end_src
 
 #+begin_src sh
-"${HOME}/conf/scripts/doom-sync"
+"${HOME}/conf/main/scripts/doom-sync"
 #+end_src
 
 #+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
@@ -963,7 +982,7 @@ fi
 #+end_src
 
 #+begin_src sh
-"${HOME}/conf/scripts/treesit-grammars"
+"${HOME}/conf/main/scripts/treesit-grammars"
 #+end_src
 
 #+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
@@ -1017,7 +1036,7 @@ Symbola font.
 
 **** Tangle away
 
-Next, the script tangles the file =${HOME}/conf/README.org= in order to
+Next, the script tangles the file =${HOME}/conf/main/README.org= in order to
 put all other configuration information in the proper locations.
 
 #+begin_src sh
@@ -1025,7 +1044,7 @@ emacs --batch \
   --eval="(progn
   (require 'org)
   (setq org-confirm-babel-evaluate nil)
-  (find-file \"~/conf/README.org\")
+  (find-file \"~/conf/main/README.org\")
   (org-babel-tangle)
   (kill-buffer))"
 #+end_src
@@ -1236,9 +1255,9 @@ need my SSH key to be on the server already. It then links again, for
 the links whose source is in one of those repositories.
 
 #+begin_src sh
-"${HOME}/conf/scripts/repos" apply \
+"${HOME}/conf/main/scripts/repos" apply \
     || echo "WARNING: some repositories were not cloned; fix that and run scripts/repos apply."
-"${HOME}/conf/scripts/link" apply
+"${HOME}/conf/main/scripts/link" apply
 #+end_src
 
 #+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
@@ -1813,7 +1832,7 @@ with the live file untouched.
   "theme": "light-ansi",
   "statusLine": {
     "type": "command",
-    "command": "~/conf/claude/statusline.sh"
+    "command": "~/conf/main/claude/statusline.sh"
   },
   "env": {
     "CLAUDE_CODE_ENABLE_TELEMETRY": "0"
@@ -1859,7 +1878,7 @@ if [ -f ~/.claude/settings.json ]; then
             | if ($live.permissions.allow // $tracked.permissions.allow)
               then .permissions.allow = ((($live.permissions.allow // []) + ($tracked.permissions.allow // [])) | unique)
               else . end' \
-            ~/.claude/settings.json ~/conf/claude/settings.json > ~/.claude/settings.json.new
+            ~/.claude/settings.json ~/conf/main/claude/settings.json > ~/.claude/settings.json.new
     ); then
         rm -f ~/.claude/settings.json.new
         echo "ERROR: could not merge claude/settings.json into ~/.claude/settings.json" >&2
@@ -1867,7 +1886,7 @@ if [ -f ~/.claude/settings.json ]; then
     fi
     mv ~/.claude/settings.json.new ~/.claude/settings.json
 else
-    cp ~/conf/claude/settings.json ~/.claude/settings.json
+    cp ~/conf/main/claude/settings.json ~/.claude/settings.json
 fi
 chmod 600 ~/.claude/settings.json
 #+end_src
@@ -1893,8 +1912,8 @@ fi
 *** Status line
 
 =claude/statusline.sh= is the status line command. The settings refer to
-it in place at =~/conf/claude/statusline.sh=, so it needs no symlink. It
-prints two lines:
+it in place at =~/conf/main/claude/statusline.sh=, so it needs no symlink.
+It prints two lines:
 
 1. model, effort, the fast mode and thinking flags (when on), the
    repository and the directory inside it, the branch (with =*= when there
@@ -2107,8 +2126,9 @@ directory:
 ~/git/<repo>/<branch>/   one worktree per branch ("/" in the name becomes "-")
 ```
 
-`~/git/<repo>` is a container, not a working tree. `~/conf` (the dotfiles) is an
-ordinary clone in the home directory and is not part of this.
+`~/git/<repo>` is a container, not a working tree. `~/conf` (the dotfiles) has
+the same layout, in the home directory. The machine uses `~/conf/main`, so that
+worktree stays on `main`.
 
 ## Working here
 
@@ -2145,7 +2165,7 @@ Commit in that repository when the work is done, with a message that names the
 topic. Do not push unless asked. Research about a specific repository stays with
 that repository.
 
-## Commands (in ~/bin, documented in ~/conf/README.org)
+## Commands (in ~/bin, documented in ~/conf/main/README.org)
 
 - `gclone <repo|owner/repo|url>` clones into this layout. `gclone --plain` makes
   an ordinary clone.
@@ -2156,8 +2176,9 @@ that repository.
   only with `--yes`.
 - `prune-bare-branches` deletes local branches that only mirror the remote.
 
-The repositories that should exist on every machine are listed in `~/conf/repos`
-and `~/.config/conf/repos.local` (`~/conf/scripts/repos`).
+The repositories that should exist on every machine are listed in
+`~/conf/main/repos` and `~/.config/conf/repos.local`
+(`~/conf/main/scripts/repos`).
 #+end_src
 
 ** cmake
@@ -2289,7 +2310,7 @@ if [ -f ~/.codex/config.toml ]; then
         umask 077
         yq eval-all --input-format toml --output-format toml \
             'select(fileIndex == 0) * select(fileIndex == 1)' \
-            ~/.codex/config.toml ~/conf/codex/config.toml > ~/.codex/config.toml.new
+            ~/.codex/config.toml ~/conf/main/codex/config.toml > ~/.codex/config.toml.new
     ); then
         rm -f ~/.codex/config.toml.new
         echo "ERROR: could not merge codex/config.toml into ~/.codex/config.toml" >&2
@@ -2297,7 +2318,7 @@ if [ -f ~/.codex/config.toml ]; then
     fi
     mv ~/.codex/config.toml.new ~/.codex/config.toml
 else
-    cp ~/conf/codex/config.toml ~/.codex/config.toml
+    cp ~/conf/main/codex/config.toml ~/.codex/config.toml
 fi
 chmod 600 ~/.codex/config.toml
 #+end_src
@@ -2408,7 +2429,7 @@ Client.app= gives two icons). Clicking it only activates the daemon and
 does not open a frame; use =Emacs Client.app= for that.
 
 #+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
-"${HOME}/conf/scripts/emacs-apps" \
+"${HOME}/conf/main/scripts/emacs-apps" \
     || echo "WARNING: Emacs.app was not copied to /Applications; quit Emacs and run bootstrap.sh apply again."
 #+end_src
 
@@ -3921,7 +3942,7 @@ mkdir -p ~/.config/opencode
 if [ -f ~/.config/opencode/cli.json ]; then
     if ! (
         umask 077
-        jq -s '.[0] * .[1]' ~/.config/opencode/cli.json ~/conf/opencode/cli.json \
+        jq -s '.[0] * .[1]' ~/.config/opencode/cli.json ~/conf/main/opencode/cli.json \
             > ~/.config/opencode/cli.json.new
     ); then
         rm -f ~/.config/opencode/cli.json.new
@@ -3930,7 +3951,7 @@ if [ -f ~/.config/opencode/cli.json ]; then
     fi
     mv ~/.config/opencode/cli.json.new ~/.config/opencode/cli.json
 else
-    cp ~/conf/opencode/cli.json ~/.config/opencode/cli.json
+    cp ~/conf/main/opencode/cli.json ~/.config/opencode/cli.json
 fi
 chmod 600 ~/.config/opencode/cli.json
 #+end_src
@@ -4330,7 +4351,7 @@ it is missing.
 
 #+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
 if ! grep -q 'setf24=' <<<"$(/usr/bin/infocmp -x xterm-emacs 2>/dev/null)"; then
-    /usr/bin/tic -x -o "${HOME}/.terminfo" ~/conf/terminfo/xterm-emacs.terminfo
+    /usr/bin/tic -x -o "${HOME}/.terminfo" ~/conf/main/terminfo/xterm-emacs.terminfo
 fi
 #+end_src
 
@@ -4735,7 +4756,7 @@ with the install command =-= that is missing, prints a warning and the
 bootstrap continues.
 
 #+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
-"${HOME}/conf/scripts/tools" apply \
+"${HOME}/conf/main/scripts/tools" apply \
     || echo "WARNING: some pinned tools were not installed; fix them and run bootstrap.sh apply again."
 #+end_src
 
@@ -5227,7 +5248,7 @@ done
 
 tab="$(printf '\t')"
 
-for bare in "${HOME}/git/"*/.bare; do
+for bare in "${HOME}/git/"*/.bare "${HOME}/conf/.bare"; do
     [ -d "${bare}" ] || continue
     repo="$(basename "$(dirname "${bare}")")"
     [ -z "${only}" ] || [ "${only}" = "${repo}" ] || continue
@@ -5262,9 +5283,9 @@ done
 :header-args:sh: :eval no :exports code :tangle bin/update-repos :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
 :END:
 
-Fetch and prune every repository under =~/git= (see =gclone=), and list the
-ones that failed. Worktrees share their repository's refs, so one fetch
-covers all of them. It skips:
+Fetch and prune every repository under =~/git= (see =gclone=) and this one
+in =~/conf=, and list the ones that failed. Worktrees share their
+repository's refs, so one fetch covers all of them. It skips:
 
 - a repository without a remote (some of mine are local only);
 - a remote with git's own =remote.<name>.skipFetchAll= set, which is how
@@ -5288,7 +5309,7 @@ case "${1:-}" in
 esac
 
 failed=()
-for dir in "${HOME}/git/"*; do
+for dir in "${HOME}/git/"* "${HOME}/conf"; do
     [ ! -L "${dir}" ] || continue
     if [ -d "${dir}/.bare" ]; then
         repo="${dir}/.bare"
@@ -5328,8 +5349,9 @@ fi
 :header-args:sh: :eval no :exports code :tangle bin/clean-worktrees :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
 :END:
 
-Remove the worktrees under =~/git= (see =gclone=) whose branches are merged,
-and delete their local branches. It is a dry run unless given =--yes=.
+Remove the worktrees under =~/git= (see =gclone=) and =~/conf= whose branches
+are merged, and delete their local branches. It is a dry run unless
+given =--yes=.
 
 A branch counts as merged in one of two ways:
 
@@ -5459,7 +5481,7 @@ row() {
 }
 
 row repo branch state action
-for bare in "${root}"/*/.bare; do
+for bare in "${root}"/*/.bare "${HOME}/conf/.bare"; do
     [ -d "${bare}" ] || continue
     dir="${bare%/.bare}"
     repo="${dir##*/}"
@@ -5959,7 +5981,7 @@ mkdir -p "${HOME}/.config/herdr-app"
 if [ -f "${HOME}/.config/herdr-app/settings.json" ]; then
     if ! (
         umask 077
-        jq -s '.[0] * .[1]' "${HOME}/.config/herdr-app/settings.json" ~/conf/herdr-app/settings.json \
+        jq -s '.[0] * .[1]' "${HOME}/.config/herdr-app/settings.json" ~/conf/main/herdr-app/settings.json \
             > "${HOME}/.config/herdr-app/settings.json.new"
     ); then
         rm -f "${HOME}/.config/herdr-app/settings.json.new"
@@ -5968,7 +5990,7 @@ if [ -f "${HOME}/.config/herdr-app/settings.json" ]; then
     fi
     mv "${HOME}/.config/herdr-app/settings.json.new" "${HOME}/.config/herdr-app/settings.json"
 else
-    cp ~/conf/herdr-app/settings.json "${HOME}/.config/herdr-app/settings.json"
+    cp ~/conf/main/herdr-app/settings.json "${HOME}/.config/herdr-app/settings.json"
 fi
 #+end_src
 
@@ -6182,8 +6204,8 @@ warns when the two differ. After a change that is worth keeping, copy
 the live files back and commit them:
 
 #+begin_src sh :eval no :exports code
-rm -f ~/conf/thaw/Profiles/*.json
-cp ~/Library/Application\ Support/Thaw/Profiles/*.json ~/conf/thaw/Profiles/
+rm -f ~/conf/main/thaw/Profiles/*.json
+cp ~/Library/Application\ Support/Thaw/Profiles/*.json ~/conf/main/thaw/Profiles/
 #+end_src
 
 The old copies are removed first because a profile's file is named after
@@ -6213,7 +6235,7 @@ if [ -z "$(find "${thaw_profiles}" -name '*.json' -print -quit)" ]; then
     if pgrep -xq Thaw; then
         echo "WARNING: Thaw is running, so its profiles were not copied; quit it and run bootstrap.sh apply again."
     else
-        cp ~/conf/thaw/Profiles/*.json "${thaw_profiles}/"
+        cp ~/conf/main/thaw/Profiles/*.json "${thaw_profiles}/"
     fi
 fi
 #+end_src
@@ -6377,7 +6399,7 @@ brew "dockutil"
 #+end_src
 
 #+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
-"${HOME}/conf/scripts/macos"
+"${HOME}/conf/main/scripts/macos"
 #+end_src
 
 #+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
@@ -6758,10 +6780,10 @@ applications.
 
 #+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
 mkdir -p ~/Library/KeyBindings
-if ! cmp -s ~/conf/keybindings/DefaultKeyBinding.dict ~/Library/KeyBindings/DefaultKeyBinding.dict \
+if ! cmp -s ~/conf/main/keybindings/DefaultKeyBinding.dict ~/Library/KeyBindings/DefaultKeyBinding.dict \
     || [ -L ~/Library/KeyBindings/DefaultKeyBinding.dict ]; then
     rm -f ~/Library/KeyBindings/DefaultKeyBinding.dict
-    install -m 644 ~/conf/keybindings/DefaultKeyBinding.dict ~/Library/KeyBindings/DefaultKeyBinding.dict
+    install -m 644 ~/conf/main/keybindings/DefaultKeyBinding.dict ~/Library/KeyBindings/DefaultKeyBinding.dict
 fi
 #+end_src
 
@@ -6784,12 +6806,12 @@ The bootstrap installs this repository's hooks with =install-hooks=.
 and =commitlint= on the commit message.
 
 #+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
-"${HOME}/conf/bin/install-hooks" "${HOME}/conf" \
-    || echo "WARNING: could not install the prek hooks in ~/conf; run bin/install-hooks ~/conf."
+"${HOME}/conf/main/bin/install-hooks" "${HOME}/conf/main" \
+    || echo "WARNING: could not install the prek hooks in ~/conf/main; run bin/install-hooks ~/conf/main."
 #+end_src
 
 #+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
-run_check "${repo}/bin/install-hooks" check "${HOME}/conf"
+run_check "${repo}/bin/install-hooks" check "${HOME}/conf/main"
 #+end_src
 
 The =machine-in-sync= hook runs =bootstrap.sh check= on every commit, so
@@ -6832,9 +6854,9 @@ Emacs itself fails, its output is printed. The script works from any
 directory.
 
 Every =:tangle= target in this file is a path relative to the repository,
-never =~/conf/...=. A second checkout (a git worktree for a branch) then
-tangles into itself. With an absolute target it would overwrite the
-files in =~/conf=, which are the ones that the machine is using. The
+never =~/conf/main/...=. A second checkout (a git worktree for a branch)
+then tangles into itself. With an absolute target it would overwrite the
+files in =~/conf/main=, which are the ones that the machine is using. The
 script fails if tangling writes a file outside the checkout that it is
 in.
 
