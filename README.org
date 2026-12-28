@@ -4858,7 +4858,9 @@ run_check "${repo}/scripts/macos" check
 ** The script
 
 The helpers first. =pref= writes one preference unless it already has the
-value (=host= preferences are the per-machine =-currentHost= ones).
+value (=host= preferences are the per-machine =-currentHost= ones). While
+=app= names a process, =pref= does not write if that application is running,
+because a running application writes its own values back when it quits.
 
 #+begin_src sh :eval no :exports code :tangle scripts/macos :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
 set -o errexit
@@ -4886,10 +4888,24 @@ drift() {
     status=1
 }
 
-# pref <user|host> <domain> <key> <bool|int|string> <value>
+# Set to the process name of an application while its preferences are set.
+app=""
+# Set to the bundle identifier of a sandboxed application while its
+# preferences are set.
+container=""
+
+# pref <user|host> <domain> <key> <bool|int|float|string> <value>
 pref() {
     local scope=$1 domain=$2 key=$3 type=$4 want=$5 current expect flags=()
     [ "${scope}" = host ] && flags=(-currentHost)
+    # macOS lets only some programs (a terminal, but not Emacs) read another
+    # application's sandbox container. Where it cannot be read, say so and
+    # go on, so that a commit from Magit is not refused.
+    if [ -n "${container}" ] \
+        && [ ! -r "${HOME}/Library/Containers/${container}/Data/Library/Preferences/${container}.plist" ]; then
+        echo "NOTE: cannot read the preferences of ${container} from here, so ${key} was not checked."
+        return 0
+    fi
     expect="${want}"
     if [ "${type}" = bool ]; then
         if [ "${want}" = true ]; then expect=1; else expect=0; fi
@@ -4900,8 +4916,13 @@ pref() {
         drift "${domain} ${key} is '${current:-unset}', expected '${expect}'"
         return 0
     fi
+    if [ -n "${app}" ] && pgrep -xq "${app}"; then
+        echo "WARNING: ${app} is running, so ${domain} ${key} was not set; quit it and run this again."
+        return 0
+    fi
     defaults ${flags[@]+"${flags[@]}"} write "${domain}" "${key}" "-${type}" "${want}"
-    changed=1
+    # The Dock and Finder are restarted for system preferences only.
+    [ -n "${app}" ] || changed=1
 }
 #+end_src
 
@@ -5004,6 +5025,53 @@ hotkey_disabled() {
 hotkey_disabled 60 32 49 262144
 hotkey_disabled 61 32 49 786432
 hotkey_disabled 164 65535 65535 0
+#+end_src
+
+** Application settings
+
+A few settings of three menu bar applications, read from this laptop.
+Most of what these applications store is state (window positions, the
+time of the last update check), so only the options that I set on
+purpose are here. An application has to be quit for a value to be
+written; the check works at any time.
+
+AlDente limits charging to 80%, stops charging while the battery is
+warmer than 35°C, and lets the charge drift down by ten points before
+charging again ("sailing"). It does not share usage data. The license
+and the rest of its settings stay in the application.
+
+f.lux is told that I wake at 6:00 (=wakeTime= is in minutes after
+midnight), fades slowly, and is turned off for full-screen applications.
+Its location is not tracked: this repository is public, and f.lux asks
+for it when it first runs.
+
+UTC Time shows the date and the text "UTC" beside the time. It is an App
+Store application, so its preferences are in its sandbox container, and
+macOS lets only some programs read another application's container: a
+terminal may, but Emacs may not. When the container cannot be read (or
+does not exist yet, because the application has never run), =pref= prints
+a note and skips these two, so the hooks still pass when Magit runs
+them, and the settings are checked whenever =bootstrap.sh check= runs in a
+terminal.
+
+#+begin_src sh :eval no :exports code :tangle scripts/macos :mkdirp yes :padline no
+app="AlDente"
+pref user com.apphousekitchen.aldente-pro chargeVal float 80
+pref user com.apphousekitchen.aldente-pro heatProtectMode bool true
+pref user com.apphousekitchen.aldente-pro maxTemperature float 35
+pref user com.apphousekitchen.aldente-pro sailingMode bool true
+pref user com.apphousekitchen.aldente-pro sailingLevel float 10
+pref user com.apphousekitchen.aldente-pro dataShareConsent bool false
+app="Flux"
+pref user org.herf.Flux wakeTime int 360
+pref user org.herf.Flux steptime float 24
+pref user org.herf.Flux disableFullscreen int 1
+app="UTC Time"
+container="com.sindresorhus.UTC-Time"
+pref user com.sindresorhus.UTC-Time showDate bool true
+pref user com.sindresorhus.UTC-Time showUTCText bool true
+app=""
+container=""
 #+end_src
 
 ** Dock layout

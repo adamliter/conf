@@ -24,10 +24,24 @@ drift() {
     status=1
 }
 
-# pref <user|host> <domain> <key> <bool|int|string> <value>
+# Set to the process name of an application while its preferences are set.
+app=""
+# Set to the bundle identifier of a sandboxed application while its
+# preferences are set.
+container=""
+
+# pref <user|host> <domain> <key> <bool|int|float|string> <value>
 pref() {
     local scope=$1 domain=$2 key=$3 type=$4 want=$5 current expect flags=()
     [ "${scope}" = host ] && flags=(-currentHost)
+    # macOS lets only some programs (a terminal, but not Emacs) read another
+    # application's sandbox container. Where it cannot be read, say so and
+    # go on, so that a commit from Magit is not refused.
+    if [ -n "${container}" ] \
+        && [ ! -r "${HOME}/Library/Containers/${container}/Data/Library/Preferences/${container}.plist" ]; then
+        echo "NOTE: cannot read the preferences of ${container} from here, so ${key} was not checked."
+        return 0
+    fi
     expect="${want}"
     if [ "${type}" = bool ]; then
         if [ "${want}" = true ]; then expect=1; else expect=0; fi
@@ -38,8 +52,13 @@ pref() {
         drift "${domain} ${key} is '${current:-unset}', expected '${expect}'"
         return 0
     fi
+    if [ -n "${app}" ] && pgrep -xq "${app}"; then
+        echo "WARNING: ${app} is running, so ${domain} ${key} was not set; quit it and run this again."
+        return 0
+    fi
     defaults ${flags[@]+"${flags[@]}"} write "${domain}" "${key}" "-${type}" "${want}"
-    changed=1
+    # The Dock and Finder are restarted for system preferences only.
+    [ -n "${app}" ] || changed=1
 }
 pref user NSGlobalDomain com.apple.swipescrolldirection bool false
 pref user NSGlobalDomain AppleICUForce24HourTime bool true
@@ -93,6 +112,23 @@ hotkey_disabled() {
 hotkey_disabled 60 32 49 262144
 hotkey_disabled 61 32 49 786432
 hotkey_disabled 164 65535 65535 0
+app="AlDente"
+pref user com.apphousekitchen.aldente-pro chargeVal float 80
+pref user com.apphousekitchen.aldente-pro heatProtectMode bool true
+pref user com.apphousekitchen.aldente-pro maxTemperature float 35
+pref user com.apphousekitchen.aldente-pro sailingMode bool true
+pref user com.apphousekitchen.aldente-pro sailingLevel float 10
+pref user com.apphousekitchen.aldente-pro dataShareConsent bool false
+app="Flux"
+pref user org.herf.Flux wakeTime int 360
+pref user org.herf.Flux steptime float 24
+pref user org.herf.Flux disableFullscreen int 1
+app="UTC Time"
+container="com.sindresorhus.UTC-Time"
+pref user com.sindresorhus.UTC-Time showDate bool true
+pref user com.sindresorhus.UTC-Time showUTCText bool true
+app=""
+container=""
 dock_apps=(
     "/Applications/Spotify.app"
     "/Applications/MailMate.app"
