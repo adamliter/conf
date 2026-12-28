@@ -80,6 +80,14 @@ fi
 run_check "${repo}/scripts/tools" check
 [ -d "${HOME}/Applications/Chrome Apps.localized/Google Meet.app" ] \
     || warn "the Google Meet web app is not installed (open meet.google.com in Chrome and install it)"
+for profile in "${repo}"/thaw/Profiles/*.json; do
+    cmp -s "${profile}" "${HOME}/Library/Application Support/Thaw/Profiles/$(basename "${profile}")" \
+        || warn "Thaw's $(basename "${profile}") differs from thaw/Profiles (see the Thaw section of README.org)"
+done
+for profile in "${HOME}/Library/Application Support/Thaw/Profiles"/*.json; do
+    [ ! -e "${profile}" ] || [ -e "${repo}/thaw/Profiles/$(basename "${profile}")" ] \
+        || warn "Thaw's $(basename "${profile}") is not in thaw/Profiles (see the Thaw section of README.org)"
+done
 run_check "${repo}/scripts/macos" check
 if [ -L "${HOME}/Library/KeyBindings/DefaultKeyBinding.dict" ]; then
     drift "${HOME}/Library/KeyBindings/DefaultKeyBinding.dict is a symlink, which sandboxed applications cannot read (run bootstrap.sh apply)"

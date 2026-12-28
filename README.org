@@ -4744,6 +4744,119 @@ Music.
 cask "spotify"
 #+end_src
 
+** Thaw
+
+[[https://www.getthaw.app/][Thaw]] manages the menu bar: it keeps the items that I want to see and
+hides the rest behind its icon. It replaces Bartender 6, which was
+installed by hand because Homebrew's cask is the paid Bartender 7. Thaw
+is free software, has no analytics, and needs the Accessibility and
+Screen Recording permissions, which have to be granted by hand the first
+time it runs.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "thaw"
+#+end_src
+
+*** Configuration
+
+Thaw keeps its settings in two places, and both are tracked.
+
+A /profile/ holds the layout (which items are visible and which are
+hidden), the appearance, the shortcuts and most options. Profiles are
+JSON files in =~/Library/Application Support/Thaw/Profiles=, and Thaw's
+own guide names them as the files to keep in a dotfiles repository.
+=thaw/Profiles= has the profile =default=, saved from this laptop, and
+=profiles.json=, which lists it. It follows what Bartender had: UTC Time,
+AlDente, Fantastical, the sound control and Control Center are visible,
+and so is the network widget described below; Wi-Fi, Bluetooth, Time
+Machine, Now Playing and every other item, including new ones, are
+hidden; there is no always-hidden section, no bar below the menu bar and
+no divider.
+
+MailMate's counters are not in the menu bar any more (they are turned
+off in MailMate, which still shows them on its Dock icon). MailMate
+makes a new menu bar item, with a new number, whenever a counter is
+switched or it restarts, and Thaw knows an item by that number, so it
+took each one for a new item and hid it.
+
+Thaw saves drags and layout changes into the active profile, so the live
+file changes by itself (when an application with a new menu bar item
+starts, for example). For that reason =bootstrap.sh= copies the tracked
+profiles only where there are none, on a new machine, and the check only
+warns when the two differ. After a change that is worth keeping, copy
+the live files back and commit them:
+
+#+begin_src sh :eval no :exports code
+rm -f ~/conf/thaw/Profiles/*.json
+cp ~/Library/Application\ Support/Thaw/Profiles/*.json ~/conf/thaw/Profiles/
+#+end_src
+
+The old copies are removed first because a profile's file is named after
+its identifier: saving a profile again under the same name, after
+deleting it, makes a new file, and the old one would stay behind here.
+
+What the files do not carry over to a new machine:
+
+- Which profile is active. Thaw records that in its preferences, so
+  choose *Apply* for =default= in Settings → Profiles.
+- Permissions. Accessibility and Screen Recording, and the two files
+  that Thaw asks for access to (the menu bar layout and Control Center's
+  application list, which the Native method needs), have to be granted
+  again by hand.
+- The per-display settings in the profile are stored under this laptop's
+  display identifiers and mean nothing elsewhere.
+
+Thaw has to be quit when its profiles are replaced, since it writes its
+own copies back, so the bootstrap does not copy while it is running.
+Thaw also updates itself without asking (=SUAutomaticallyUpdate=), so it
+does not wait for Homebrew.
+
+#+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+thaw_profiles="${HOME}/Library/Application Support/Thaw/Profiles"
+mkdir -p "${thaw_profiles}"
+if [ -z "$(find "${thaw_profiles}" -name '*.json' -print -quit)" ]; then
+    if pgrep -xq Thaw; then
+        echo "WARNING: Thaw is running, so its profiles were not copied; quit it and run bootstrap.sh apply again."
+    else
+        cp ~/conf/thaw/Profiles/*.json "${thaw_profiles}/"
+    fi
+fi
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+for profile in "${repo}"/thaw/Profiles/*.json; do
+    cmp -s "${profile}" "${HOME}/Library/Application Support/Thaw/Profiles/$(basename "${profile}")" \
+        || warn "Thaw's $(basename "${profile}") differs from thaw/Profiles (see the Thaw section of README.org)"
+done
+for profile in "${HOME}/Library/Application Support/Thaw/Profiles"/*.json; do
+    [ ! -e "${profile}" ] || [ -e "${repo}/thaw/Profiles/$(basename "${profile}")" ] \
+        || warn "Thaw's $(basename "${profile}") is not in thaw/Profiles (see the Thaw section of README.org)"
+done
+#+end_src
+
+The hiding method and the replacements for Apple's own items are not in
+the profile but in Thaw's preferences, so =scripts/macos= sets them (see
+/Application settings/).
+
+On macOS 27 the default hiding method ("Full") left MailMate and UTC
+Time off the menu bar although they were in the visible section, which
+Thaw reports as something macOS does and it cannot change. The "Native"
+method does not have that limit. Its cost is that Apple's Wi-Fi,
+Bluetooth and Sound items are hidden by turning them off in Control
+Center, so Thaw's replacements for those three are on. macOS never hides
+its own Time Machine item either, so Thaw's replacement for it is on as
+well, and that one is in the hidden section.
+
+Thaw's Wi-Fi item knows only about Wi-Fi, where Apple's showed the
+network in use, a wired one included. Thaw's /Widgets/ module makes up for
+that: it draws one menu bar icon whose middle symbol follows the active
+connection (Ethernet, Wi-Fi, cellular or none), here with processor use
+as a ring around it and Wi-Fi strength as bars below. The module being
+on and the design of the icon are also preferences and not part of the
+profile, so =scripts/macos= sets them too. The icon is in the visible
+section; Thaw's Wi-Fi item stays in the hidden one, for changing
+networks.
+
 ** Transmission
 
 BitTorrent client.
@@ -4941,10 +5054,11 @@ pref() {
 ** Scrolling, clock, and menu bar
 
 Natural scrolling is off. The clock uses 24 hours and shows the weekday,
-seconds, and the date, as =Thu Dec 24 15:54:41=. The battery percentage,
-the sound control, and Bluetooth are in the menu bar. The control center
-values are copied from this Mac's own settings: =Sound= and =Bluetooth= are
-the menu bar modes that System Settings wrote.
+seconds, and the date, as =Thu Dec 24 15:54:41=. The battery percentage is
+shown. The sound control, Bluetooth and Wi-Fi are not set here: Thaw's
+Native hiding method turns Apple's items off in Control Center and shows
+its own in their place (see /Thaw/), so setting them here would work
+against it.
 
 #+begin_src sh :eval no :exports code :tangle scripts/macos :mkdirp yes :padline no
 pref user NSGlobalDomain com.apple.swipescrolldirection bool false
@@ -4953,10 +5067,6 @@ pref user com.apple.menuextra.clock ShowSeconds bool true
 pref user com.apple.menuextra.clock ShowDayOfWeek bool true
 pref user com.apple.menuextra.clock ShowDate int 1
 pref host com.apple.controlcenter BatteryShowPercentage bool true
-pref host com.apple.controlcenter Sound int 16
-pref host com.apple.controlcenter Bluetooth int 18
-pref user com.apple.controlcenter "NSStatusItem VisibleCC Sound" bool true
-pref user com.apple.controlcenter "NSStatusItem VisibleCC Bluetooth" bool true
 #+end_src
 
 ** Finder and Dock preferences
@@ -5041,7 +5151,7 @@ hotkey_disabled 164 65535 65535 0
 
 ** Application settings
 
-A few settings of three menu bar applications, read from this laptop.
+A few settings of four menu bar applications, read from this laptop.
 Most of what these applications store is state (window positions, the
 time of the last update check), so only the options that I set on
 purpose are here. An application has to be quit for a value to be
@@ -5056,6 +5166,10 @@ f.lux is told that I wake at 6:00 (=wakeTime= is in minutes after
 midnight), fades slowly, and is turned off for full-screen applications.
 Its location is not tracked: this repository is public, and f.lux asks
 for it when it first runs.
+
+Thaw uses the Native hiding method and replaces Apple's Time Machine,
+Wi-Fi, Bluetooth and Sound items with its own; the reasons are in the
+/Thaw/ section, where its profile is tracked.
 
 UTC Time shows the date and the text "UTC" beside the time. It is an App
 Store application, so its preferences are in its sandbox container, and
@@ -5082,8 +5196,39 @@ app="UTC Time"
 container="com.sindresorhus.UTC-Time"
 pref user com.sindresorhus.UTC-Time showDate bool true
 pref user com.sindresorhus.UTC-Time showUTCText bool true
-app=""
+app="Thaw"
 container=""
+pref user com.stonerl.Thaw EnableNativeAppHiding bool true
+pref user com.stonerl.Thaw EnableModuleStandIns bool true
+pref user com.stonerl.Thaw EnableTimeMachineTakeover bool true
+# thaw_list <key> <item>...: a preference of Thaw's that is a list.
+thaw_list() {
+    local key=$1 want
+    shift
+    want="($(IFS=,; echo "$*"))"
+    [ "$(defaults read com.stonerl.Thaw "${key}" 2>/dev/null | tr -d ' \n')" != "${want}" ] || return 0
+    if [ "${mode}" = check ]; then
+        drift "com.stonerl.Thaw ${key} is not ${want}"
+    elif pgrep -xq Thaw; then
+        echo "WARNING: Thaw is running, so com.stonerl.Thaw ${key} was not set; quit it and run this again."
+    else
+        defaults write com.stonerl.Thaw "${key}" -array "$@"
+    fi
+}
+# The Apple items that Thaw replaces with its own.
+thaw_list OptInStandIns bluetooth sound wifi
+# The optional parts of Thaw that are on.
+thaw_list EnabledModules widgets
+# The widget: the active network in the middle, processor use around it
+# and Wi-Fi strength below.
+pref user com.stonerl.Thaw.module.widgets StatusIconPrototype.center string wifi
+pref user com.stonerl.Thaw.module.widgets StatusIconPrototype.outer string ring
+pref user com.stonerl.Thaw.module.widgets StatusIconPrototype.outerSource string cpu
+pref user com.stonerl.Thaw.module.widgets StatusIconPrototype.bottom string bars
+pref user com.stonerl.Thaw.module.widgets StatusIconPrototype.bottomSource string wifi
+pref user com.stonerl.Thaw.module.widgets StatusIconPrototype.size string standard
+pref user com.stonerl.Thaw.module.widgets StatusIconPrototype.thickness string regular
+app=""
 #+end_src
 
 ** Dock layout
@@ -5302,6 +5447,7 @@ hand_edited=(
     README.org
     'MailMate/*'
     'doom/*'
+    'thaw/Profiles/*'
 )
 
 is_hand_edited() {

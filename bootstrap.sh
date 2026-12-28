@@ -167,6 +167,15 @@ mise install node
 eval "$(mise env)"
 "${HOME}/conf/scripts/tools" apply \
     || echo "WARNING: some pinned tools were not installed; fix them and run bootstrap.sh apply again."
+thaw_profiles="${HOME}/Library/Application Support/Thaw/Profiles"
+mkdir -p "${thaw_profiles}"
+if [ -z "$(find "${thaw_profiles}" -name '*.json' -print -quit)" ]; then
+    if pgrep -xq Thaw; then
+        echo "WARNING: Thaw is running, so its profiles were not copied; quit it and run bootstrap.sh apply again."
+    else
+        cp ~/conf/thaw/Profiles/*.json "${thaw_profiles}/"
+    fi
+fi
 "${HOME}/conf/scripts/macos"
 mkdir -p ~/Library/KeyBindings
 if ! cmp -s ~/conf/keybindings/DefaultKeyBinding.dict ~/Library/KeyBindings/DefaultKeyBinding.dict \

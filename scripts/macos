@@ -66,10 +66,6 @@ pref user com.apple.menuextra.clock ShowSeconds bool true
 pref user com.apple.menuextra.clock ShowDayOfWeek bool true
 pref user com.apple.menuextra.clock ShowDate int 1
 pref host com.apple.controlcenter BatteryShowPercentage bool true
-pref host com.apple.controlcenter Sound int 16
-pref host com.apple.controlcenter Bluetooth int 18
-pref user com.apple.controlcenter "NSStatusItem VisibleCC Sound" bool true
-pref user com.apple.controlcenter "NSStatusItem VisibleCC Bluetooth" bool true
 pref user com.apple.finder FXPreferredViewStyle string clmv
 pref user NSGlobalDomain AppleShowAllExtensions bool true
 pref user com.apple.dock show-recents bool false
@@ -127,8 +123,39 @@ app="UTC Time"
 container="com.sindresorhus.UTC-Time"
 pref user com.sindresorhus.UTC-Time showDate bool true
 pref user com.sindresorhus.UTC-Time showUTCText bool true
-app=""
+app="Thaw"
 container=""
+pref user com.stonerl.Thaw EnableNativeAppHiding bool true
+pref user com.stonerl.Thaw EnableModuleStandIns bool true
+pref user com.stonerl.Thaw EnableTimeMachineTakeover bool true
+# thaw_list <key> <item>...: a preference of Thaw's that is a list.
+thaw_list() {
+    local key=$1 want
+    shift
+    want="($(IFS=,; echo "$*"))"
+    [ "$(defaults read com.stonerl.Thaw "${key}" 2>/dev/null | tr -d ' \n')" != "${want}" ] || return 0
+    if [ "${mode}" = check ]; then
+        drift "com.stonerl.Thaw ${key} is not ${want}"
+    elif pgrep -xq Thaw; then
+        echo "WARNING: Thaw is running, so com.stonerl.Thaw ${key} was not set; quit it and run this again."
+    else
+        defaults write com.stonerl.Thaw "${key}" -array "$@"
+    fi
+}
+# The Apple items that Thaw replaces with its own.
+thaw_list OptInStandIns bluetooth sound wifi
+# The optional parts of Thaw that are on.
+thaw_list EnabledModules widgets
+# The widget: the active network in the middle, processor use around it
+# and Wi-Fi strength below.
+pref user com.stonerl.Thaw.module.widgets StatusIconPrototype.center string wifi
+pref user com.stonerl.Thaw.module.widgets StatusIconPrototype.outer string ring
+pref user com.stonerl.Thaw.module.widgets StatusIconPrototype.outerSource string cpu
+pref user com.stonerl.Thaw.module.widgets StatusIconPrototype.bottom string bars
+pref user com.stonerl.Thaw.module.widgets StatusIconPrototype.bottomSource string wifi
+pref user com.stonerl.Thaw.module.widgets StatusIconPrototype.size string standard
+pref user com.stonerl.Thaw.module.widgets StatusIconPrototype.thickness string regular
+app=""
 dock_apps=(
     "/Applications/Spotify.app"
     "/Applications/MailMate.app"

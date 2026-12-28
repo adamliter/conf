@@ -5,8 +5,11 @@ repos:
   - repo: builtin
     hooks:
       - id: check-yaml
+      # Thaw's profiles are copies of files that Thaw writes, kept byte for byte.
       - id: end-of-file-fixer
+        exclude: ^thaw/Profiles/
       - id: trailing-whitespace
+        exclude: ^thaw/Profiles/
       - id: detect-private-key
   - repo: local
     hooks:
