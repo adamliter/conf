@@ -5,6 +5,8 @@ doom -> .config/doom
 bash/bash_profile -> .bash_profile
 bash/bashrc -> .bashrc
 bash/profile -> .profile
+claude/git-layout.md -> git/CLAUDE.md
+claude/git-layout.md -> git/AGENTS.md
 direnv/direnv.toml -> .config/direnv/direnv.toml
 emacs-plus/build.yml -> .config/emacs-plus/build.yml
 gh/config.yml -> .config/gh/config.yml
