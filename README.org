@@ -879,6 +879,12 @@ list is =doom/treesit-grammars=, one grammar per line, and =doom/config.el=
 reads it too. The =just= grammar is not in the list: Doom has no recipe
 for it, and =just-ts-mode= installs its own from =doom/config.el=.
 
+The =bash= grammar is in the list although the =sh= module does not use
+tree-sitter: =markdown-ts-mode= highlights =sh=, =shell= and =bash= code blocks
+with =bash-ts-mode=, and would ask to install the grammar the first time a
+Markdown file has one. Its recipe comes from Emacs (=sh-script.el=), not
+from Doom.
+
 Doom registers its pinned recipes for the grammars only inside a running
 Emacs, and starting Doom in batch mode does not load them. So the script
 starts a throwaway Emacs daemon on its own socket (a running Emacs is
