@@ -141,6 +141,22 @@ else
     exit 1
 fi
 mise install github:artempyanykh/marksman
+mkdir -p ~/.config/opencode
+if [ -f ~/.config/opencode/cli.json ]; then
+    if ! (
+        umask 077
+        jq -s '.[0] * .[1]' ~/.config/opencode/cli.json ~/conf/opencode/cli.json \
+            > ~/.config/opencode/cli.json.new
+    ); then
+        rm -f ~/.config/opencode/cli.json.new
+        echo "ERROR: could not merge opencode/cli.json into ~/.config/opencode/cli.json" >&2
+        exit 1
+    fi
+    mv ~/.config/opencode/cli.json.new ~/.config/opencode/cli.json
+else
+    cp ~/conf/opencode/cli.json ~/.config/opencode/cli.json
+fi
+chmod 600 ~/.config/opencode/cli.json
 defaults write org.gpgtools.common UseKeychain NO
 defaults write org.gpgtools.common DisableKeychain -bool yes
 mise install go

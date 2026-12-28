@@ -3311,13 +3311,71 @@ brew "opencode"
 #+end_src
 
 *** Configuration
-:PROPERTIES:
-:header-args:json: :eval no :exports code :tangle "~/conf/opencode/opencode.json" :mkdirp yes :padline no
-:END:
 
-#+begin_src json
+opencode 2 reads two files in =~/.config/opencode=. =opencode.json= holds
+the settings of the agent, and opencode does not write to it, so the
+tracked file is symlinked into place. =cli.json= holds the settings of the
+terminal client; the client and Herdr both write to it, so it is merged
+like Claude Code's settings (below). The rest of the directory is not
+tracked: =service.json= holds a password, and the plugin files are
+Herdr's. =tui.jsonc= is left over from opencode 1 and is ignored now that
+=cli.json= exists.
+
+The settings follow those for Claude Code where opencode has an
+equivalent. It has no telemetry setting and no status line.
+
+- =share= is =disabled=, so a session cannot be published.
+- =permissions= is an ordered list in which the last matching rule wins,
+  and =*= also matches =/=. By default opencode asks before it reads a =.env=
+  file; the first three rules make it refuse (=.env.example= stays
+  readable). The others deny reading and editing the same credentials as
+  Claude Code's =permissions.deny=, plus Codex's =auth.json=, and deny the
+  credential directories as external directories. =~= is expanded in the
+  =read=, =edit= and =external_directory= rules.
+
+These rules cover opencode's own file tools and are not a boundary: the
+resource of a =grep= or =glob= rule is the pattern and not the path, so
+searches cannot be restricted by path, and opencode's analysis of shell
+commands is best effort, so =cat .env= may still run.
+
+#+begin_src json :eval no :exports code :tangle opencode/opencode.json :mkdirp yes :padline no
 {
-  "$schema": "https://opencode.ai/config.json"
+  "$schema": "https://opencode.ai/config.json",
+  "share": "disabled",
+  "permissions": [
+    { "action": "read", "resource": "*.env", "effect": "deny" },
+    { "action": "read", "resource": "*.env.*", "effect": "deny" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+    { "action": "read", "resource": "~/.ssh/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.gnupg/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.password-store/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.aws/sso/cache/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.aws/cli/cache/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.aws/credentials", "effect": "deny" },
+    { "action": "read", "resource": "~/.kube/config", "effect": "deny" },
+    { "action": "read", "resource": "~/.claude/settings.json", "effect": "deny" },
+    { "action": "read", "resource": "~/.codex/auth.json", "effect": "deny" },
+    { "action": "read", "resource": "~/.bash_history", "effect": "deny" },
+    { "action": "read", "resource": "~/.netrc", "effect": "deny" },
+    { "action": "read", "resource": "~/.git-credentials", "effect": "deny" },
+    { "action": "edit", "resource": "~/.ssh/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.gnupg/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.password-store/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.aws/sso/cache/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.aws/cli/cache/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.aws/credentials", "effect": "deny" },
+    { "action": "edit", "resource": "~/.kube/config", "effect": "deny" },
+    { "action": "edit", "resource": "~/.claude/settings.json", "effect": "deny" },
+    { "action": "edit", "resource": "~/.codex/auth.json", "effect": "deny" },
+    { "action": "edit", "resource": "~/.bash_history", "effect": "deny" },
+    { "action": "edit", "resource": "~/.netrc", "effect": "deny" },
+    { "action": "edit", "resource": "~/.git-credentials", "effect": "deny" },
+    { "action": "external_directory", "resource": "~/.ssh/*", "effect": "deny" },
+    { "action": "external_directory", "resource": "~/.gnupg/*", "effect": "deny" },
+    { "action": "external_directory", "resource": "~/.password-store/*", "effect": "deny" },
+    { "action": "external_directory", "resource": "~/.aws/sso/cache/*", "effect": "deny" },
+    { "action": "external_directory", "resource": "~/.aws/cli/cache/*", "effect": "deny" }
+  ]
 }
 #+end_src
 
@@ -3325,6 +3383,48 @@ Symlink it into place:
 
 #+begin_src text :eval no :exports code :tangle links :padline no
 opencode/opencode.json -> .config/opencode/opencode.json
+#+end_src
+
+=opencode/cli.json= sets only the color mode of the theme. =bootstrap.sh=
+merges it into the live =cli.json= with =jq=: the tracked values win, and
+the theme's name and Herdr's plugin entry are kept.
+
+#+begin_src json :eval no :exports code :tangle opencode/cli.json :mkdirp yes :padline no
+{
+  "$schema": "https://opencode.ai/v2/cli.json",
+  "theme": {
+    "mode": "light"
+  }
+}
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+mkdir -p ~/.config/opencode
+if [ -f ~/.config/opencode/cli.json ]; then
+    if ! (
+        umask 077
+        jq -s '.[0] * .[1]' ~/.config/opencode/cli.json ~/conf/opencode/cli.json \
+            > ~/.config/opencode/cli.json.new
+    ); then
+        rm -f ~/.config/opencode/cli.json.new
+        echo "ERROR: could not merge opencode/cli.json into ~/.config/opencode/cli.json" >&2
+        exit 1
+    fi
+    mv ~/.config/opencode/cli.json.new ~/.config/opencode/cli.json
+else
+    cp ~/conf/opencode/cli.json ~/.config/opencode/cli.json
+fi
+chmod 600 ~/.config/opencode/cli.json
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+if [ -f "${HOME}/.config/opencode/cli.json" ]; then
+    jq -e --slurpfile tracked "${repo}/opencode/cli.json" '(. * $tracked[0]) == .' \
+        "${HOME}/.config/opencode/cli.json" >/dev/null \
+        || drift "${HOME}/.config/opencode/cli.json does not contain opencode/cli.json (run bootstrap.sh apply)"
+else
+    drift "${HOME}/.config/opencode/cli.json does not exist"
+fi
 #+end_src
 
 ** pandoc

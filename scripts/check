@@ -67,6 +67,13 @@ if command -v mise >/dev/null 2>&1; then
 else
     drift "mise is not installed"
 fi
+if [ -f "${HOME}/.config/opencode/cli.json" ]; then
+    jq -e --slurpfile tracked "${repo}/opencode/cli.json" '(. * $tracked[0]) == .' \
+        "${HOME}/.config/opencode/cli.json" >/dev/null \
+        || drift "${HOME}/.config/opencode/cli.json does not contain opencode/cli.json (run bootstrap.sh apply)"
+else
+    drift "${HOME}/.config/opencode/cli.json does not exist"
+fi
 [ "$(defaults read org.gpgtools.common UseKeychain 2>/dev/null)" = NO ] || drift "GPG Suite UseKeychain is not NO"
 [ "$(defaults read org.gpgtools.common DisableKeychain 2>/dev/null)" = 1 ] || drift "GPG Suite DisableKeychain is not yes"
 run_check "${repo}/scripts/tools" check
