@@ -1,6 +1,9 @@
 # -*- mode: yaml; coding: utf-8; fill-column: 80; -*-
 ---
 default_install_hook_types: [pre-commit, commit-msg]
+# Without this every hook runs at both stages, so the checks ran a second
+# time after the commit message was written. commitlint sets its own stage.
+default_stages: [pre-commit]
 repos:
   - repo: builtin
     hooks:
