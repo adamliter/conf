@@ -1,4 +1,6 @@
 # -*- mode: conf-toml; coding: utf-8; -*-
+format = "$username$hostname${env_var.STARSHIP_REPO}$all"
+
 [aws]
 symbol = "  "
 
@@ -22,7 +24,10 @@ symbol = " "
 
 [directory]
 read_only = " 󰌾"
-truncate_to_repo = false
+truncate_to_repo = true
+
+[env_var.STARSHIP_REPO]
+format = "[$env_value](bold purple) "
 
 [docker_context]
 symbol = " "
@@ -61,7 +66,9 @@ symbol = " "
 symbol = " "
 
 [hostname]
+ssh_only = false
 ssh_symbol = " "
+format = "[$ssh_symbol$hostname]($style) in "
 
 [java]
 symbol = " "
@@ -169,6 +176,10 @@ symbol = " "
 
 [swift]
 symbol = " "
+
+[username]
+show_always = true
+format = "[$user]($style)@"
 
 [zig]
 symbol = " "

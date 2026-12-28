@@ -113,6 +113,22 @@ case "${PROMPT_COMMAND:-}" in
     *"history -a"*) ;;
     *) PROMPT_COMMAND="history -a${PROMPT_COMMAND:+; ${PROMPT_COMMAND}}" ;;
 esac
+__starship_repo() {
+    local dir="${PWD}"
+    STARSHIP_REPO=""
+    while [ -n "${dir}" ] && [ "${dir}" != / ]; do
+        if [ -d "${dir}/.bare" ]; then
+            # In the container itself the path already ends in the name.
+            [ "${dir}" = "${PWD}" ] || STARSHIP_REPO="${dir##*/}"
+            break
+        fi
+        dir="${dir%/*}"
+    done
+    export STARSHIP_REPO
+}
+# Read by the code that "starship init" prints.
+# shellcheck disable=SC2034
+starship_precmd_user_func=__starship_repo
 eval "$(starship init bash)"
 export CLICOLOR=1
 export LSCOLORS=gxBxhxDxfxhxhxhxhxcxcx

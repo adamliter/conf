@@ -1630,9 +1630,33 @@ esac
 
 ***** Prompt
 
-Let's use [[https://starship.rs/][Starship]] for our prompt, mostly just with the default configuration.
+Let's use [[https://starship.rs/][Starship]] for our prompt. Its configuration is in the =starship=
+section.
+
+In a bare checkout (see =gclone=) a worktree's directory is named after
+its branch, so the path alone does not say which repository I am in:
+=~/git/<repo>/main/src= would be shown as =main/src=. This function finds
+the repository's name and puts it in =STARSHIP_REPO=, which the prompt
+shows in front of the path. Starship calls it before every prompt. It
+only uses shell builtins, so it costs nothing.
 
 #+begin_src sh
+__starship_repo() {
+    local dir="${PWD}"
+    STARSHIP_REPO=""
+    while [ -n "${dir}" ] && [ "${dir}" != / ]; do
+        if [ -d "${dir}/.bare" ]; then
+            # In the container itself the path already ends in the name.
+            [ "${dir}" = "${PWD}" ] || STARSHIP_REPO="${dir##*/}"
+            break
+        fi
+        dir="${dir%/*}"
+    done
+    export STARSHIP_REPO
+}
+# Read by the code that "starship init" prints.
+# shellcheck disable=SC2034
+starship_precmd_user_func=__starship_repo
 eval "$(starship init bash)"
 #+end_src
 
@@ -4119,12 +4143,21 @@ brew "starship"
 :header-args:conf-toml: :eval no :exports code :tangle starship/starship.toml :mkdirp yes :padline no
 :END:
 
-This is our configuration, taken from the [[https://starship.rs/presets/#nerd-font-symbols][Nerd Font Symbols preset]]. The
-only non-default thing here is setting =truncate_to_repo= to =false=
-underneath =directory=.
+This is our configuration, taken from the [[https://starship.rs/presets/#nerd-font-symbols][Nerd Font Symbols preset]], with
+these changes:
+
+- The prompt starts with =user@host=, always and not only over SSH, so
+  that it is obvious which machine a terminal is on.
+- Then comes the name of the repository when I am in a worktree of a
+  bare checkout, from =STARSHIP_REPO= (set by the function in my =.bashrc=),
+  and the path inside the worktree (=truncate_to_repo=). So
+  =~/git/<repo>/main/src= reads =<repo> main/src=. In an ordinary clone the
+  path starts at the clone's own directory, as before.
 
 #+begin_src conf-toml
 # -*- mode: conf-toml; coding: utf-8; -*-
+format = "$username$hostname${env_var.STARSHIP_REPO}$all"
+
 [aws]
 symbol = "  "
 
@@ -4148,7 +4181,10 @@ symbol = " "
 
 [directory]
 read_only = " 󰌾"
-truncate_to_repo = false
+truncate_to_repo = true
+
+[env_var.STARSHIP_REPO]
+format = "[$env_value](bold purple) "
 
 [docker_context]
 symbol = " "
@@ -4187,7 +4223,9 @@ symbol = " "
 symbol = " "
 
 [hostname]
+ssh_only = false
 ssh_symbol = " "
+format = "[$ssh_symbol$hostname]($style) in "
 
 [java]
 symbol = " "
@@ -4295,6 +4333,10 @@ symbol = " "
 
 [swift]
 symbol = " "
+
+[username]
+show_always = true
+format = "[$user]($style)@"
 
 [zig]
 symbol = " "
