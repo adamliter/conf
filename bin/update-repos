@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -o nounset
+set -o pipefail
+
+list=0
+case "${1:-}" in
+    "") ;;
+    --list) list=1 ;;
+    *) echo "usage: update-repos [--list]" >&2; exit 2 ;;
+esac
+
+failed=()
+for dir in "${HOME}/git/"*; do
+    [ ! -L "${dir}" ] || continue
+    if [ -d "${dir}/.bare" ]; then
+        repo="${dir}/.bare"
+    elif [ -e "${dir}/.git" ]; then
+        repo="${dir}"
+    else
+        continue
+    fi
+    name="${dir##*/}"
+    remotes=()
+    while IFS= read -r remote; do
+        [ -n "${remote}" ] || continue
+        if [ "$(git -C "${repo}" config --type=bool --get "remote.${remote}.skipFetchAll" || true)" != true ]; then
+            remotes+=("${remote}")
+        fi
+    done <<<"$(git -C "${repo}" remote)"
+    if [ -z "$(git -C "${repo}" remote)" ]; then
+        echo "${name}: skipped (no remote)"
+    elif [ "${#remotes[@]}" -eq 0 ]; then
+        echo "${name}: skipped (skipFetchAll is set for every remote)"
+    elif [ "${list}" = 1 ]; then
+        echo "${name}: would fetch ${remotes[*]}"
+    else
+        echo "${name}: fetching ..."
+        git -C "${repo}" fetch --all --prune --quiet || failed+=("${name}")
+    fi
+done
+if [ "${#failed[@]}" -gt 0 ]; then
+    echo "Failed to fetch:" >&2
+    printf '  %s\n' "${failed[@]}" >&2
+    exit 1
+fi
