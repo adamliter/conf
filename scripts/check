@@ -58,6 +58,7 @@ fi
 run_check "${repo}/scripts/emacs-apps" check
 [ -f "${HOME}/Library/LaunchAgents/sh.brew.emacs-plus@31.plist" ] \
     || drift "the Emacs daemon is not set up to start at login (brew services start emacs-plus@31)"
+[ "$(stat -f %Lp "${HOME}/.gnupg" 2>/dev/null)" = 700 ] || drift "${HOME}/.gnupg is not mode 700"
 if command -v mise >/dev/null 2>&1; then
     if missing="$(cd "${HOME}" && mise ls --missing 2>&1)"; then
         [ -z "${missing}" ] || drift "mise tools are not installed: ${missing}"

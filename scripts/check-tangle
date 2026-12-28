@@ -14,7 +14,6 @@ hand_edited=(
     README.org
     'KeyBindings/*'
     'MailMate/*'
-    OpenPGP/gpg.conf
     'doom/*'
 )
 

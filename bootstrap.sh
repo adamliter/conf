@@ -140,6 +140,8 @@ else
     echo "Run 'gh extension remove stack' and repeat this step." >&2
     exit 1
 fi
+mkdir -p "${HOME}/.gnupg"
+chmod 700 "${HOME}/.gnupg"
 mise install github:artempyanykh/marksman
 mkdir -p ~/.config/opencode
 if [ -f ~/.config/opencode/cli.json ]; then
