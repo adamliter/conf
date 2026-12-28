@@ -636,10 +636,11 @@ the same Doom and an upgrade is a change to this file:
 01d68aaf6bd7db073365385cd82e1ad7e815295c
 #+end_src
 
-Doom pins the packages of its modules by commit inside its own
-repository, so this one value fixes nearly everything. The exceptions
-are the packages in my =packages.el= that have no =:pin=: those move to
-their latest revision whenever the packages are updated.
+Doom's modules are a git submodule of that repository (=sources/doom+=,
+from [[https://github.com/doomemacs/modules][doomemacs/modules]]), recorded by commit, and the modules pin their
+packages by commit, so this one value fixes nearly everything. The
+exceptions are the packages in my =packages.el= that have no =:pin=: those
+move to their latest revision whenever the packages are updated.
 
 There are two ways to upgrade, and =scripts/doom-sync= (below) is what
 moves Doom to the pin:
@@ -665,6 +666,7 @@ else
     echo "Cloning the doomemacs repository ..."
     git clone https://github.com/doomemacs/doomemacs ~/.config/emacs
     git -C "${HOME}/.config/emacs" reset --hard "$(cat "${HOME}/conf/doom-rev")"
+    git -C "${HOME}/.config/emacs" submodule update --force --init --recursive
     echo "Installing Doom Emacs ..."
     env -i HOME="${HOME}" USER="${USER}" LOGNAME="${LOGNAME:-${USER}}" TERM="${TERM:-dumb}" \
         SHELL=/opt/homebrew/bin/bash PATH=/usr/bin:/bin:/usr/sbin:/sbin \
@@ -715,7 +717,9 @@ checkout is at another commit, =check= reports =DRIFT=, and apply fetches if
 it has to, moves =master= to the pin, and runs =doom sync -u=, which also
 moves the packages to the revisions that commit pins. It stops without
 changing anything if Doom's checkout has local changes or is not on
-=master=.
+=master=. Moving the checkout does not move the modules submodule, so the
+script updates the submodule as well, and treats a submodule that is not
+at its recorded commit as =DRIFT= too.
 
 #+begin_src sh :eval no :exports code :tangle scripts/doom-sync :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
 set -o errexit
@@ -747,11 +751,14 @@ config_hash="$(cat "${HOME}/.config/doom/init.el" "${HOME}/.config/doom/packages
 emacs_version="$("${emacs}" --version | head -n 1)"
 pin="$(head -n 1 "${repo}/doom-rev")"
 head="$(command git -C "${emacs_dir}" rev-parse HEAD)"
+# Submodules that are not at the commit Doom records for them (or are not
+# checked out at all).
+stale_modules="$(command git -C "${emacs_dir}" submodule status --recursive | grep '^[-+U]' || true)"
 current="${config_hash}
 ${emacs_version}
 ${pin}"
 
-if [ "${head}" = "${pin}" ] && [ -f "${stamp}" ] && [ "$(cat "${stamp}")" = "${current}" ]; then
+if [ "${head}" = "${pin}" ] && [ -z "${stale_modules}" ] && [ -f "${stamp}" ] && [ "$(cat "${stamp}")" = "${current}" ]; then
     exit 0
 fi
 
@@ -770,6 +777,10 @@ reasons=()
 if [ "${head}" != "${pin}" ]; then
     sync_args+=(-u)
     reasons+=("Doom is at ${head:0:9} and doom-rev pins ${pin:0:9}")
+fi
+if [ "${head}" = "${pin}" ] && [ -n "${stale_modules}" ]; then
+    sync_args+=(-u)
+    reasons+=("Doom's modules submodule is not at the commit Doom records for it")
 fi
 if [ -n "${last_version}" ] && [ "${last_version}" != "${emacs_version}" ]; then
     sync_args+=(--rebuild)
@@ -801,7 +812,7 @@ if [ "${head}" != "${pin}" ]; then
         echo "ERROR: ${emacs_dir} is not on master (it is on '${branch:-no branch}'); not moving it to the pin." >&2
         exit 1
     fi
-    if [ -n "$(command git -C "${emacs_dir}" status --porcelain --untracked-files=no)" ]; then
+    if [ -n "$(command git -C "${emacs_dir}" status --porcelain --untracked-files=no --ignore-submodules=all)" ]; then
         echo "ERROR: ${emacs_dir} has local changes; not moving it to the pin." >&2
         exit 1
     fi
@@ -810,6 +821,9 @@ if [ "${head}" != "${pin}" ]; then
     fi
     echo "Moving Doom Emacs from ${head:0:9} to ${pin:0:9} ..."
     command git -C "${emacs_dir}" reset --quiet --hard "${pin}"
+fi
+if [ "${head}" != "${pin}" ] || [ -n "${stale_modules}" ]; then
+    command git -C "${emacs_dir}" submodule --quiet update --force --init --recursive
 fi
 
 echo "Synchronizing Doom Emacs (${reason}) ..."

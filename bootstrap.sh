@@ -55,6 +55,7 @@ else
     echo "Cloning the doomemacs repository ..."
     git clone https://github.com/doomemacs/doomemacs ~/.config/emacs
     git -C "${HOME}/.config/emacs" reset --hard "$(cat "${HOME}/conf/doom-rev")"
+    git -C "${HOME}/.config/emacs" submodule update --force --init --recursive
     echo "Installing Doom Emacs ..."
     env -i HOME="${HOME}" USER="${USER}" LOGNAME="${LOGNAME:-${USER}}" TERM="${TERM:-dumb}" \
         SHELL=/opt/homebrew/bin/bash PATH=/usr/bin:/bin:/usr/sbin:/sbin \
