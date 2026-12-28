@@ -951,6 +951,40 @@ fi
 run_check "${repo}/scripts/treesit-grammars" check
 #+end_src
 
+***** Language servers and formatters
+
+Each language module in =init.el= that has =+lsp= needs its server, and some
+need a formatter. The last column names the section of this file that
+installs it.
+
+| Module       | Language server                       | Formatter         | Installed in             |
+|--------------+---------------------------------------+-------------------+--------------------------|
+| ~python~     | ~ty~                                  | ~ruff format~     | ~ty~, ~ruff~             |
+| ~go~         | ~gopls~                               | ~gopls~           | Go                       |
+| ~rust~       | ~rust-analyzer~                       | through the server | Rust                     |
+| ~web~        | HTML, CSS and TypeScript servers      | none set up       | NodeJS                   |
+| ~json~       | JSON server                           | the server        | NodeJS                   |
+| ~yaml~       | ~yaml-language-server~                | the server        | NodeJS                   |
+| ~sh~         | ~bash-language-server~ (~shellcheck~) | ~shfmt~           | NodeJS, below            |
+| ~docker~     | ~docker-langserver~                   | none set up       | NodeJS                   |
+| ~markdown~   | ~marksman~                            | none              | ~mise~                   |
+| Typst        | ~tinymist~                            | none              | ~tinymist~               |
+
+=shfmt= is the formatter Doom's =sh= module runs on save for shell scripts:
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "shfmt"
+#+end_src
+
+Not set up on purpose, so =doom doctor= reports them as warnings: the =java=
+and =kotlin= modules are enabled, but there is no JDK and no Kotlin
+language server or =ktlint= on this machine, so only their syntax
+highlighting works; =ess= has no R language server (R is not installed by
+this repository yet); debug adapters (=dap-mode= downloads them unpinned
+on first use); =pipenv=, =nosetests= and =pytest= (=uv= and each project's own
+environment cover them); global =stylelint= and =js-beautify=; =zig=; and the
+Symbola font.
+
 **** Tangle away
 
 Next, the script tangles the file =${HOME}/conf/README.org= in order to
@@ -3333,6 +3367,19 @@ v0.12.0, published on 2026-12-22, was too recent).
 gopls :: v0.25.0 :: go version -m "${HOME}/.local/bin/gopls" | awk '$1=="mod" {print $3}' :: GOBIN="${HOME}/.local/bin" go install golang.org/x/tools/gopls@v0.25.0
 #+end_src
 
+*** Other Go tools
+
+The commands that Doom's =go= module wraps: =gomodifytags= edits struct
+tags, =gotests= generates tests, and =gore= is the REPL. They are pinned
+like =gopls=; each is the newest release that was at least two weeks old
+on 2026-12-27.
+
+#+begin_src text :eval no :exports code :tangle tools :padline no
+gomodifytags :: v1.17.0 :: go version -m "${HOME}/.local/bin/gomodifytags" | awk '$1=="mod" {print $3}' :: GOBIN="${HOME}/.local/bin" go install github.com/fatih/gomodifytags@v1.17.0
+gotests :: v1.10.0 :: go version -m "${HOME}/.local/bin/gotests" | awk '$1=="mod" {print $3}' :: GOBIN="${HOME}/.local/bin" go install github.com/cweill/gotests/gotests@v1.10.0
+gore :: v0.7.0 :: go version -m "${HOME}/.local/bin/gore" | awk '$1=="mod" {print $3}' :: GOBIN="${HOME}/.local/bin" go install github.com/x-motemen/gore/cmd/gore@v0.7.0
+#+end_src
+
 ** NodeJS
 
 *** node
@@ -3397,6 +3444,23 @@ Protocol.
 
 #+begin_src text :eval no :exports code :tangle tools :padline no
 @agentclientprotocol/claude-agent-acp :: 0.117.1 :: npm ls --global --depth=0 --json | jq -r '.dependencies["@agentclientprotocol/claude-agent-acp"].version // empty' :: npm install --global --ignore-scripts --before=2026-12-13 @agentclientprotocol/claude-agent-acp@0.117.1
+#+end_src
+
+The language servers for Doom's =sh=, =yaml=, =json=, =web= and =docker= modules
+are global packages too, pinned the same way.
+=vscode-langservers-extracted= provides the HTML, CSS, JSON and ESLint
+servers. =typescript-language-server= uses the =typescript= package
+installed beside it unless a project has its own; =typescript= is held at
+5.9.3, the last 5.x release, because 6.x and 7.x (the native rewrite)
+have not been checked against this server.
+
+#+begin_src text :eval no :exports code :tangle tools :padline no
+bash-language-server :: 5.8.1 :: npm ls --global --depth=0 --json | jq -r '.dependencies["bash-language-server"].version // empty' :: npm install --global --ignore-scripts --before=2026-12-13 bash-language-server@5.8.1
+yaml-language-server :: 2.0.0 :: npm ls --global --depth=0 --json | jq -r '.dependencies["yaml-language-server"].version // empty' :: npm install --global --ignore-scripts --before=2026-12-13 yaml-language-server@2.0.0
+vscode-langservers-extracted :: 4.10.0 :: npm ls --global --depth=0 --json | jq -r '.dependencies["vscode-langservers-extracted"].version // empty' :: npm install --global --ignore-scripts --before=2026-12-13 vscode-langservers-extracted@4.10.0
+typescript :: 5.9.3 :: npm ls --global --depth=0 --json | jq -r '.dependencies["typescript"].version // empty' :: npm install --global --ignore-scripts --before=2026-12-13 typescript@5.9.3
+typescript-language-server :: 6.1.0 :: npm ls --global --depth=0 --json | jq -r '.dependencies["typescript-language-server"].version // empty' :: npm install --global --ignore-scripts --before=2026-12-13 typescript-language-server@6.1.0
+dockerfile-language-server-nodejs :: 0.15.0 :: npm ls --global --depth=0 --json | jq -r '.dependencies["dockerfile-language-server-nodejs"].version // empty' :: npm install --global --ignore-scripts --before=2026-12-13 dockerfile-language-server-nodejs@0.15.0
 #+end_src
 
 ** org
