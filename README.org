@@ -4648,6 +4648,220 @@ git -C "${worktree}" branch --set-upstream-to="origin/${branch}" "${branch}"
     || echo "WARNING: could not install the prek hooks; run install-hooks ${worktree}." >&2
 #+end_src
 
+** =gconvert=
+:PROPERTIES:
+:header-args:sh: :eval no :exports code :tangle ~/conf/bin/gconvert :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
+:END:
+
+Convert an ordinary clone into a bare checkout (see =gclone=), in place.
+Cloning again is not an option for a repository that has no remote, or
+that has local branches, stashes, unpushed commits or uncommitted files,
+so this keeps the repository and only moves it:
+
+1. The whole directory becomes =<repo>/<branch>/=, for the branch that is
+   checked out. Every file moves with it: tracked, untracked and
+   ignored.
+2. Its =.git= directory becomes =<repo>/.bare=, and =<repo>/.git= becomes a
+   file that points to it.
+3. =<repo>/<branch>/= is registered as a worktree, and takes over the
+   index (so staged changes stay staged) and the =HEAD= reflog.
+
+It takes a path, or the name of a directory in =~/git=. It refuses a
+repository that is not on a branch, has no commits, already has linked
+worktrees, is in the middle of a rebase, merge, cherry-pick, revert or
+bisect, or has submodules. =--dry-run= runs the checks and prints what it
+would do.
+
+Before and after, it records =git status=, the stash list and every ref.
+If they differ, or any step fails, it puts everything back the way it
+was. It deletes nothing of mine at any point: every step is a rename,
+and the undo is the same renames in reverse.
+
+What changes afterwards, because the files are at a new path:
+
+- Close the buffers and terminals that are inside the repository first.
+- A Python virtual environment holds absolute paths; make it again (=uv
+  sync=).
+- =direnv= asks to allow the =.envrc= again.
+- Claude Code keeps its history by directory, so the worktree starts
+  without the old directory's sessions.
+
+If the branch that was checked out is not the default branch, the
+default branch has no worktree yet; the script prints the command that
+adds one.
+
+#+begin_src sh
+set -o errexit
+set -o nounset
+set -o pipefail
+
+usage() {
+    echo "usage: gconvert [--dry-run] <dir>" >&2
+    exit 2
+}
+
+dry=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dry-run) dry=1; shift ;;
+        -*) usage ;;
+        ,*) break ;;
+    esac
+done
+target="${1:-}"
+[ -n "${target}" ] || usage
+case "${target}" in
+    */*) ;;
+    ,*) [ -d "${target}" ] || target="${HOME}/git/${target}" ;;
+esac
+target="${target%/}"
+name="$(basename "${target}")"
+fail() {
+    echo "gconvert: ${name}: $*" >&2
+    exit 1
+}
+[ ! -L "${target}" ] || fail "is a symlink"
+[ -d "${target}" ] || fail "no such directory"
+dir="$(cd "${target}" && pwd)"
+parent="$(dirname "${dir}")"
+
+# Checks. Nothing is changed until all of them pass.
+[ ! -d "${dir}/.bare" ] || fail "is a bare checkout already"
+[ -d "${dir}/.git" ] || fail "is not an ordinary clone (.git is not a directory)"
+[ "$(git -C "${dir}" rev-parse --is-bare-repository)" = false ] || fail "is a bare repository"
+branch="$(git -C "${dir}" symbolic-ref --short --quiet HEAD)" \
+    || fail "HEAD is detached; switch to a branch first"
+git -C "${dir}" rev-parse --verify --quiet HEAD >/dev/null \
+    || fail "has no commits; make a first commit"
+[ "$(git -C "${dir}" worktree list --porcelain | grep -c '^worktree ')" = 1 ] \
+    || fail "has linked worktrees"
+for state in rebase-merge rebase-apply MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD BISECT_LOG index.lock; do
+    [ ! -e "${dir}/.git/${state}" ] || fail "an operation is in progress (.git/${state})"
+done
+[ ! -e "${dir}/.gitmodules" ] || fail "has submodules (.gitmodules)"
+[ -z "$(ls -A "${dir}/.git/modules" 2>/dev/null)" ] || fail "has submodules (.git/modules)"
+[ -z "$(git -C "${dir}" config --get core.worktree || true)" ] || fail "core.worktree is set"
+worktree_name="${branch//\//-}"
+case "${worktree_name}" in
+    .bare | .git | .gconvert) fail "cannot name a worktree ${worktree_name}" ;;
+esac
+tmp="${parent}/.${name}.gconvert"
+[ ! -e "${tmp}" ] || fail "${tmp} exists; an earlier run may have been interrupted"
+
+bare="${dir}/.bare"
+worktree="${dir}/${worktree_name}"
+admin="${bare}/worktrees/${worktree_name}"
+scratch="${dir}/.gconvert"
+
+snapshot() {
+    git -C "$1" status --porcelain=v2 --branch
+    echo "--- stashes"
+    git -C "$1" stash list
+    echo "--- refs"
+    git -C "$1" for-each-ref
+}
+before="$(snapshot "${dir}")"
+
+if [ "${dry}" = 1 ]; then
+    echo "${name}: all checks pass. Would convert:"
+    echo "  ${dir}  ->  ${worktree}  (branch ${branch})"
+    echo "  ${dir}/.git  ->  ${bare}"
+    echo "  $(grep -c '^[12u?] ' <<<"${before}" || true) changed or untracked entries, $(git -C "${dir}" stash list | wc -l | tr -d ' ') stashes, $(git -C "${dir}" for-each-ref refs/heads | wc -l | tr -d ' ') local branches"
+    exit 0
+fi
+
+# Per-worktree files that move from the repository to the worktree's own
+# directory. HEAD's reflog is handled separately.
+per_worktree=(index ORIG_HEAD FETCH_HEAD AUTO_MERGE)
+moved=()
+stage=0
+finished=0
+undo() {
+    local status=$?
+    [ "${finished}" = 0 ] || return 0
+    [ "${stage}" -gt 0 ] || return 0
+    set +o errexit
+    echo "gconvert: ${name}: failed; putting everything back ..." >&2
+    if [ "${stage}" -ge 6 ]; then
+        for file in ${moved[@]+"${moved[@]}"}; do
+            mv -f "${admin}/${file}" "${bare}/${file}"
+        done
+        rm -rf "${admin}"
+        rmdir "${bare}/worktrees" 2>/dev/null
+        [ ! -f "${worktree}/.git" ] || rm -f "${worktree}/.git"
+        rm -rf "${scratch}"
+    fi
+    if [ "${stage}" -ge 5 ]; then
+        git -C "${bare}" config core.bare false
+        rm -f "${dir}/.git"
+    fi
+    [ "${stage}" -lt 4 ] || mv "${bare}" "${worktree}/.git"
+    [ "${stage}" -lt 3 ] || mv "${worktree}" "${tmp}"
+    [ "${stage}" -lt 2 ] || rmdir "${dir}"
+    mv "${tmp}" "${dir}"
+    if [ "$(snapshot "${dir}")" = "${before}" ]; then
+        echo "gconvert: ${name}: restored; nothing was changed." >&2
+    else
+        echo "gconvert: ${name}: RESTORED, BUT THE STATE DIFFERS FROM BEFORE. Look at ${dir}." >&2
+    fi
+    exit "$([ "${status}" -ne 0 ] && echo "${status}" || echo 1)"
+}
+trap undo EXIT
+trap 'exit 130' INT TERM
+
+mv "${dir}" "${tmp}"
+stage=1
+mkdir "${dir}"
+stage=2
+mv "${tmp}" "${worktree}"
+stage=3
+mv "${worktree}/.git" "${bare}"
+stage=4
+git -C "${bare}" config core.bare true
+printf 'gitdir: ./.bare\n' > "${dir}/.git"
+stage=5
+
+# Let git make the worktree's entry (without checking anything out), then
+# point it at the directory that holds the files.
+mkdir "${scratch}"
+stage=6
+git -C "${bare}" worktree add --quiet --no-checkout "${scratch}/${worktree_name}" "${branch}"
+mv "${scratch}/${worktree_name}/.git" "${worktree}/.git"
+rmdir "${scratch}/${worktree_name}" "${scratch}"
+git -C "${bare}" worktree repair "${worktree}" >/dev/null 2>&1
+for file in "${per_worktree[@]}"; do
+    if [ -e "${bare}/${file}" ]; then
+        mv -f "${bare}/${file}" "${admin}/${file}"
+        moved+=("${file}")
+    fi
+done
+if [ -e "${bare}/logs/HEAD" ]; then
+    mkdir -p "${admin}/logs"
+    mv -f "${bare}/logs/HEAD" "${admin}/logs/HEAD"
+    moved+=(logs/HEAD)
+fi
+
+after="$(snapshot "${worktree}")"
+if [ "${after}" != "${before}" ]; then
+    echo "gconvert: ${name}: the state after the conversion differs:" >&2
+    diff <(echo "${before}") <(echo "${after}") >&2 || true
+    exit 1
+fi
+finished=1
+
+# Point the bare repository's HEAD at the default branch, as gclone does.
+default="$(git -C "${bare}" symbolic-ref --short --quiet refs/remotes/origin/HEAD || true)"
+default="${default#origin/}"
+if [ -n "${default}" ] && git -C "${bare}" show-ref --verify --quiet "refs/heads/${default}"; then
+    git -C "${bare}" symbolic-ref HEAD "refs/heads/${default}"
+fi
+echo "${name}: converted. The worktree is ${worktree}"
+if [ -n "${default}" ] && [ "${default}" != "${branch}" ]; then
+    echo "  The default branch has no worktree. To add one:"
+    echo "  git -C ${dir} worktree add ${default//\//-} ${default}"
+fi
+#+end_src
+
 ** =prune-bare-branches=
 :PROPERTIES:
 :header-args:sh: :eval no :exports code :tangle ~/conf/bin/prune-bare-branches :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
