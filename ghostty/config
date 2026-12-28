@@ -39,3 +39,84 @@ window-height = 25
 copy-on-select = clipboard
 unfocused-split-opacity = 0.6
 confirm-close-surface = false
+# Every window and tab starts herdr (the terminal UI), not a shell. Use
+# `ghostty --command=/opt/homebrew/bin/bash' for a plain shell.
+command = /opt/homebrew/bin/herdr
+
+# herdr runs inside Ghostty, so Ghostty must not keep these shortcuts for
+# itself. The unbind lines free the shortcuts that Ghostty has by default
+# (tabs, splits, windows). The text: lines send the Kitty keyboard sequences
+# herdr expects: cmd+shift+[ and ] replace Ghostty's previous/next tab
+# shortcuts, and cmd+1..9 replace its tab selection. cmd+ctrl+1..9 and
+# cmd+ctrl+alt+1..9 have no Ghostty default; they are herdr's own.
+keybind = cmd+t=unbind
+keybind = cmd+w=unbind
+keybind = cmd+n=unbind
+keybind = cmd+shift+w=unbind
+keybind = cmd+d=unbind
+keybind = cmd+shift+d=unbind
+keybind = cmd+shift+enter=unbind
+keybind = cmd+alt+left=unbind
+keybind = cmd+alt+down=unbind
+keybind = cmd+alt+up=unbind
+keybind = cmd+alt+right=unbind
+keybind = cmd+shift+up=unbind
+keybind = cmd+shift+down=unbind
+keybind = cmd+ctrl+up=unbind
+keybind = cmd+ctrl+down=unbind
+keybind = cmd+shift+left_bracket=text:\x1b[91:123;10u
+keybind = cmd+shift+right_bracket=text:\x1b[93:125;10u
+keybind = cmd+1=text:\x1b[49;9u
+keybind = cmd+Digit1=text:\x1b[49;9u
+keybind = cmd+2=text:\x1b[50;9u
+keybind = cmd+Digit2=text:\x1b[50;9u
+keybind = cmd+3=text:\x1b[51;9u
+keybind = cmd+Digit3=text:\x1b[51;9u
+keybind = cmd+4=text:\x1b[52;9u
+keybind = cmd+Digit4=text:\x1b[52;9u
+keybind = cmd+5=text:\x1b[53;9u
+keybind = cmd+Digit5=text:\x1b[53;9u
+keybind = cmd+6=text:\x1b[54;9u
+keybind = cmd+Digit6=text:\x1b[54;9u
+keybind = cmd+7=text:\x1b[55;9u
+keybind = cmd+Digit7=text:\x1b[55;9u
+keybind = cmd+8=text:\x1b[56;9u
+keybind = cmd+Digit8=text:\x1b[56;9u
+keybind = cmd+9=text:\x1b[57;9u
+keybind = cmd+Digit9=text:\x1b[57;9u
+keybind = cmd+ctrl+1=text:\x1b[49;13u
+keybind = cmd+ctrl+Digit1=text:\x1b[49;13u
+keybind = cmd+ctrl+2=text:\x1b[50;13u
+keybind = cmd+ctrl+Digit2=text:\x1b[50;13u
+keybind = cmd+ctrl+3=text:\x1b[51;13u
+keybind = cmd+ctrl+Digit3=text:\x1b[51;13u
+keybind = cmd+ctrl+4=text:\x1b[52;13u
+keybind = cmd+ctrl+Digit4=text:\x1b[52;13u
+keybind = cmd+ctrl+5=text:\x1b[53;13u
+keybind = cmd+ctrl+Digit5=text:\x1b[53;13u
+keybind = cmd+ctrl+6=text:\x1b[54;13u
+keybind = cmd+ctrl+Digit6=text:\x1b[54;13u
+keybind = cmd+ctrl+7=text:\x1b[55;13u
+keybind = cmd+ctrl+Digit7=text:\x1b[55;13u
+keybind = cmd+ctrl+8=text:\x1b[56;13u
+keybind = cmd+ctrl+Digit8=text:\x1b[56;13u
+keybind = cmd+ctrl+9=text:\x1b[57;13u
+keybind = cmd+ctrl+Digit9=text:\x1b[57;13u
+keybind = cmd+ctrl+alt+1=text:\x1b[49;15u
+keybind = cmd+ctrl+alt+Digit1=text:\x1b[49;15u
+keybind = cmd+ctrl+alt+2=text:\x1b[50;15u
+keybind = cmd+ctrl+alt+Digit2=text:\x1b[50;15u
+keybind = cmd+ctrl+alt+3=text:\x1b[51;15u
+keybind = cmd+ctrl+alt+Digit3=text:\x1b[51;15u
+keybind = cmd+ctrl+alt+4=text:\x1b[52;15u
+keybind = cmd+ctrl+alt+Digit4=text:\x1b[52;15u
+keybind = cmd+ctrl+alt+5=text:\x1b[53;15u
+keybind = cmd+ctrl+alt+Digit5=text:\x1b[53;15u
+keybind = cmd+ctrl+alt+6=text:\x1b[54;15u
+keybind = cmd+ctrl+alt+Digit6=text:\x1b[54;15u
+keybind = cmd+ctrl+alt+7=text:\x1b[55;15u
+keybind = cmd+ctrl+alt+Digit7=text:\x1b[55;15u
+keybind = cmd+ctrl+alt+8=text:\x1b[56;15u
+keybind = cmd+ctrl+alt+Digit8=text:\x1b[56;15u
+keybind = cmd+ctrl+alt+9=text:\x1b[57;15u
+keybind = cmd+ctrl+alt+Digit9=text:\x1b[57;15u
