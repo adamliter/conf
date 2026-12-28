@@ -962,7 +962,7 @@ installs it.
 | ~python~     | ~ty~                                  | ~ruff format~     | ~ty~, ~ruff~             |
 | ~go~         | ~gopls~                               | ~gopls~           | Go                       |
 | ~rust~       | ~rust-analyzer~                       | through the server | Rust                     |
-| ~web~        | HTML, CSS and TypeScript servers      | none set up       | NodeJS                   |
+| ~web~        | HTML and CSS servers; ~tsc --lsp~     | none set up       | NodeJS                   |
 | ~json~       | JSON server                           | the server        | NodeJS                   |
 | ~yaml~       | ~yaml-language-server~                | the server        | NodeJS                   |
 | ~sh~         | ~bash-language-server~ (~shellcheck~) | ~shfmt~           | NodeJS, below            |
@@ -3449,17 +3449,23 @@ Protocol.
 The language servers for Doom's =sh=, =yaml=, =json=, =web= and =docker= modules
 are global packages too, pinned the same way.
 =vscode-langservers-extracted= provides the HTML, CSS, JSON and ESLint
-servers. =typescript-language-server= uses the =typescript= package
-installed beside it unless a project has its own; =typescript= is held at
-5.9.3, the last 5.x release, because 6.x and 7.x (the native rewrite)
-have not been checked against this server.
+servers.
+
+TypeScript and JavaScript use the language server that is built into
+=typescript= 7, the native rewrite of the compiler: =tsc --lsp --stdio=.
+lsp-mode calls this client =tsgo= and expects a =tsgo= command from the
+preview package, so =doom/config.el= points it at =tsc= and disables the
+older =ts-ls= client. =typescript-language-server=, which =ts-ls= runs, is not
+installed: it starts the =tsserver.js= that =typescript= 5 and 6 shipped,
+and =typescript= 7 does not have that file. The server uses its own
+compiler, not a project's =node_modules/typescript=, so a project pinned
+to an older TypeScript is checked by 7.x in the editor.
 
 #+begin_src text :eval no :exports code :tangle tools :padline no
 bash-language-server :: 5.8.1 :: npm ls --global --depth=0 --json | jq -r '.dependencies["bash-language-server"].version // empty' :: npm install --global --ignore-scripts --before=2026-12-13 bash-language-server@5.8.1
 yaml-language-server :: 2.0.0 :: npm ls --global --depth=0 --json | jq -r '.dependencies["yaml-language-server"].version // empty' :: npm install --global --ignore-scripts --before=2026-12-13 yaml-language-server@2.0.0
 vscode-langservers-extracted :: 4.10.0 :: npm ls --global --depth=0 --json | jq -r '.dependencies["vscode-langservers-extracted"].version // empty' :: npm install --global --ignore-scripts --before=2026-12-13 vscode-langservers-extracted@4.10.0
-typescript :: 5.9.3 :: npm ls --global --depth=0 --json | jq -r '.dependencies["typescript"].version // empty' :: npm install --global --ignore-scripts --before=2026-12-13 typescript@5.9.3
-typescript-language-server :: 6.1.0 :: npm ls --global --depth=0 --json | jq -r '.dependencies["typescript-language-server"].version // empty' :: npm install --global --ignore-scripts --before=2026-12-13 typescript-language-server@6.1.0
+typescript :: 7.0.2 :: npm ls --global --depth=0 --json | jq -r '.dependencies["typescript"].version // empty' :: npm install --global --ignore-scripts --before=2026-12-13 typescript@7.0.2
 dockerfile-language-server-nodejs :: 0.15.0 :: npm ls --global --depth=0 --json | jq -r '.dependencies["dockerfile-language-server-nodejs"].version // empty' :: npm install --global --ignore-scripts --before=2026-12-13 dockerfile-language-server-nodejs@0.15.0
 #+end_src
 

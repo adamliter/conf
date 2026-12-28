@@ -148,8 +148,15 @@
 ;; Use only `ty' as the Python language server. lsp-mode also knows `ruff' (an
 ;; add-on server that runs next to the primary one), `pylsp' and `pyls'.
 ;; Formatting still uses the `ruff format' CLI through the formatter above.
+;;
+;; Use only `tsgo' for TypeScript and JavaScript: the language server built
+;; into typescript 7 (`tsc --lsp --stdio'). lsp-mode expects a `tsgo' command
+;; from the preview package, so point it at `tsc'. `ts-ls' runs
+;; typescript-language-server, which needs the tsserver.js that typescript 7
+;; no longer ships, and it has the higher priority, so disable it.
+(setq lsp-clients-tsgo-path "tsc")
 (with-eval-after-load 'lsp-mode
-  (setq lsp-disabled-clients '(ruff pylsp pyls)))
+  (setq lsp-disabled-clients '(ruff pylsp pyls ts-ls)))
 
 (add-to-list 'auto-mode-alist '("\\.typ\\'" . typst-ts-mode))
 (with-eval-after-load 'lsp-mode
