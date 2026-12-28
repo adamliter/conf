@@ -160,7 +160,12 @@ finished=1
 # Point the bare repository's HEAD at the default branch, as gclone does.
 default="$(git -C "${bare}" symbolic-ref --short --quiet refs/remotes/origin/HEAD || true)"
 default="${default#origin/}"
-if [ -n "${default}" ] && git -C "${bare}" show-ref --verify --quiet "refs/heads/${default}"; then
+# origin/HEAD can be stale (the remote renamed its default branch), so only
+# trust it when a local branch of that name exists.
+if [ -n "${default}" ] && ! git -C "${bare}" show-ref --verify --quiet "refs/heads/${default}"; then
+    default=""
+fi
+if [ -n "${default}" ]; then
     git -C "${bare}" symbolic-ref HEAD "refs/heads/${default}"
 fi
 echo "${name}: converted. The worktree is ${worktree}"
