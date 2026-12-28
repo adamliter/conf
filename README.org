@@ -1316,7 +1316,7 @@ References:
 
 **** =~/.bash_profile=
 :PROPERTIES:
-:header-args:sh: :eval no :exports code :tangle ~/conf/bash/bash_profile :mkdirp yes :padline no
+:header-args:sh: :eval no :exports code :tangle bash/bash_profile :mkdirp yes :padline no
 :END:
 
 Login shells (/e.g./ a shell that you start from a non-graphical desktop
@@ -1363,7 +1363,7 @@ bash/bash_profile -> .bash_profile
 
 **** =~/.bashrc=
 :PROPERTIES:
-:header-args:sh: :eval no :exports code :tangle ~/conf/bash/bashrc :mkdirp yes :padline no
+:header-args:sh: :eval no :exports code :tangle bash/bashrc :mkdirp yes :padline no
 :END:
 
 In the =~/.bashrc= file, I want to ensure that the system-wide =bashrc=
@@ -1659,7 +1659,7 @@ bash/bashrc -> .bashrc
 
 **** =~/.profile=
 :PROPERTIES:
-:header-args:sh: :eval no :exports code :tangle ~/conf/bash/profile :mkdirp yes :padline no
+:header-args:sh: :eval no :exports code :tangle bash/profile :mkdirp yes :padline no
 :END:
 
 =~/.profile= is where stuff that is not bash-specifc goes, such as
@@ -2335,7 +2335,7 @@ brew "direnv"
 
 *** Configuration
 :PROPERTIES:
-:header-args:conf-toml: :eval no :exports code :tangle "~/conf/direnv/direnv.toml" :mkdirp yes :padline no
+:header-args:conf-toml: :eval no :exports code :tangle direnv/direnv.toml :mkdirp yes :padline no
 :END:
 
 #+begin_src conf-toml
@@ -2482,7 +2482,7 @@ exit "${status}"
 
 *** Configuration
 :PROPERTIES:
-:header-args:yaml: :eval no :exports code :tangle "~/conf/emacs-plus/build.yml" :mkdirp yes :padline no
+:header-args:yaml: :eval no :exports code :tangle emacs-plus/build.yml :mkdirp yes :padline no
 :END:
 
 #+begin_src yaml
@@ -2568,7 +2568,7 @@ Telemetry is turned off with =GH_TELEMETRY= in =~/.profile=.
 
 **** =config.yml=
 :PROPERTIES:
-:header-args:yaml: :eval no :exports code :tangle ~/conf/gh/config.yml :mkdirp yes :padline no
+:header-args:yaml: :eval no :exports code :tangle gh/config.yml :mkdirp yes :padline no
 :END:
 
 #+begin_src yaml
@@ -2608,7 +2608,7 @@ spinner: enabled
 
 **** =hosts.yml=
 :PROPERTIES:
-:header-args:yaml: :eval no :exports code :tangle ~/conf/gh/hosts.yml :mkdirp yes :padline no
+:header-args:yaml: :eval no :exports code :tangle gh/hosts.yml :mkdirp yes :padline no
 :END:
 
 This names the account that is logged in. The token itself is kept in
@@ -2671,7 +2671,7 @@ for Doom Emacs.
 
 **** =~/.gitconfig=
 :PROPERTIES:
-:header-args:gitconfig: :eval no :exports code :tangle "~/conf/git/gitconfig" :mkdirp yes :padline no
+:header-args:gitconfig: :eval no :exports code :tangle git/gitconfig :mkdirp yes :padline no
 :END:
 
 ***** =[init]=
@@ -2858,7 +2858,7 @@ git/gitconfig -> .gitconfig
 
 **** =~/.gitignore_global=
 :PROPERTIES:
-:header-args:gitignore: :eval no :exports code :tangle ~/conf/git/gitignore_global :mkdirp yes :padline no
+:header-args:gitignore: :eval no :exports code :tangle git/gitignore_global :mkdirp yes :padline no
 :END:
 
 A good reference for all sorts of patterns that =git= ought to ignore is
@@ -3396,7 +3396,7 @@ git/gitignore_global -> .gitignore_global
 
 **** =~/.gitattributes_global=
 :PROPERTIES:
-:header-args:gitattributes: :eval no :exports code :tangle ~/conf/git/gitattributes_global :mkdirp yes :padline no
+:header-args:gitattributes: :eval no :exports code :tangle git/gitattributes_global :mkdirp yes :padline no
 :END:
 
 This sets attribtues globally for Word documents so that I can diff Word
@@ -3635,7 +3635,7 @@ brew "htop"
 
 *** Configuration
 :PROPERTIES:
-:header-args:conf-unix: :eval no :exports code :tangle "~/conf/htop/htoprc" :mkdirp yes :padline no
+:header-args:conf-unix: :eval no :exports code :tangle htop/htoprc :mkdirp yes :padline no
 :END:
 
 Nothing for now.
@@ -3755,7 +3755,7 @@ before any section that runs =mise install=:
 mise/config.toml -> .config/mise/config.toml
 #+end_src
 
-#+begin_src toml :eval no :exports code :tangle ~/conf/mise/config.toml :mkdirp yes :padline no
+#+begin_src toml :eval no :exports code :tangle mise/config.toml :mkdirp yes :padline no
 [settings]
 # Always use the Homebrew uv; see the README.
 disable_tools = ["uv"]
@@ -4095,7 +4095,7 @@ brew "starship"
 
 *** Configuration
 :PROPERTIES:
-:header-args:conf-toml: :eval no :exports code :tangle ~/conf/starship/starship.toml :mkdirp yes :padline no
+:header-args:conf-toml: :eval no :exports code :tangle starship/starship.toml :mkdirp yes :padline no
 :END:
 
 This is our configuration, taken from the [[https://starship.rs/presets/#nerd-font-symbols][Nerd Font Symbols preset]]. The
@@ -4365,7 +4365,7 @@ brew "tmux"
 
 *** Configuration
 :PROPERTIES:
-:header-args:conf-unix: :eval no :exports code :tangle ~/conf/tmux/tmux.conf :mkdirp yes :padline no
+:header-args:conf-unix: :eval no :exports code :tangle tmux/tmux.conf :mkdirp yes :padline no
 :END:
 
 To ensure that colors work properly, I've followed the suggestion in
@@ -4379,7 +4379,7 @@ set-option -g default-terminal "xterm-256color"
 The following ensures that the macOS pasteboard is available in =tmux=
 sessions. See [[https://github.com/ChrisJohnsen/tmux-MacOSX-pasteboard][the Github repository]] for more information.
 
-#+begin_src conf-unix :tangle (when (eq system-type 'darwin) "~/conf/tmux/tmux.conf")
+#+begin_src conf-unix :tangle (when (eq system-type 'darwin) "tmux/tmux.conf")
 set-option -g default-command "reattach-to-user-namespace -l $SHELL"
 #+end_src
 
@@ -4588,7 +4588,7 @@ eval "$(mise env)"
 
 **** Configuration
 :PROPERTIES:
-:header-args:conf-unix: :eval no :exports code :tangle ~/conf/npm/npmrc :mkdirp yes :padline no
+:header-args:conf-unix: :eval no :exports code :tangle npm/npmrc :mkdirp yes :padline no
 :END:
 
 Nothing for now.
@@ -4761,7 +4761,7 @@ bin -> bin
 
 ** =ec=
 :PROPERTIES:
-:header-args:sh: :eval no :exports code :tangle ~/conf/bin/ec :mkdirp yes :shebang "#!/bin/sh" :padline no
+:header-args:sh: :eval no :exports code :tangle bin/ec :mkdirp yes :shebang "#!/bin/sh" :padline no
 :END:
 
 #+begin_src sh
@@ -4770,7 +4770,7 @@ TERM=xterm-emacs emacsclient -t -a="" "$@"
 
 ** =install-hooks=
 :PROPERTIES:
-:header-args:sh: :eval no :exports code :tangle ~/conf/bin/install-hooks :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
+:header-args:sh: :eval no :exports code :tangle bin/install-hooks :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
 :END:
 
 Install the =prek= git hooks in a repository that has a
@@ -4841,7 +4841,7 @@ prek -C "${dir}" install --scope repo "${missing[@]}"
 
 ** =gclone=
 :PROPERTIES:
-:header-args:sh: :eval no :exports code :tangle ~/conf/bin/gclone :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
+:header-args:sh: :eval no :exports code :tangle bin/gclone :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
 :END:
 
 Repositories live under =~/git=, each as a bare checkout, so that every
@@ -4965,7 +4965,7 @@ git -C "${worktree}" branch --set-upstream-to="origin/${branch}" "${branch}"
 
 ** =gconvert=
 :PROPERTIES:
-:header-args:sh: :eval no :exports code :tangle ~/conf/bin/gconvert :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
+:header-args:sh: :eval no :exports code :tangle bin/gconvert :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
 :END:
 
 Convert an ordinary clone into a bare checkout (see =gclone=), in place.
@@ -5192,7 +5192,7 @@ fi
 
 ** =prune-bare-branches=
 :PROPERTIES:
-:header-args:sh: :eval no :exports code :tangle ~/conf/bin/prune-bare-branches :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
+:header-args:sh: :eval no :exports code :tangle bin/prune-bare-branches :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
 :END:
 
 Delete the stale local branches in the bare checkouts under =~/git= (see
@@ -5259,7 +5259,7 @@ done
 
 ** =update-repos=
 :PROPERTIES:
-:header-args:sh: :eval no :exports code :tangle ~/conf/bin/update-repos :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
+:header-args:sh: :eval no :exports code :tangle bin/update-repos :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
 :END:
 
 Fetch and prune every repository under =~/git= (see =gclone=), and list the
@@ -5325,7 +5325,7 @@ fi
 
 ** =clean-worktrees=
 :PROPERTIES:
-:header-args:sh: :eval no :exports code :tangle ~/conf/bin/clean-worktrees :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
+:header-args:sh: :eval no :exports code :tangle bin/clean-worktrees :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
 :END:
 
 Remove the worktrees under =~/git= (see =gclone=) whose branches are merged,
@@ -5687,7 +5687,7 @@ cask "ghostty"
 
 *** Configuration
 :PROPERTIES:
-:header-args:conf-unix: :eval no :exports code :tangle "~/conf/ghostty/config" :mkdirp yes :padline no
+:header-args:conf-unix: :eval no :exports code :tangle ghostty/config :mkdirp yes :padline no
 :END:
 
 #+begin_src conf-unix
@@ -6813,7 +6813,7 @@ brew "shellcheck"
 
 ** =check-tangle=
 :PROPERTIES:
-:header-args:sh: :eval no :exports code :tangle ~/conf/scripts/check-tangle :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
+:header-args:sh: :eval no :exports code :tangle scripts/check-tangle :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
 :END:
 
 Almost every file in this repository is generated by tangling
@@ -6830,6 +6830,13 @@ catches a generated file that =README.org= no longer produces (so it would
 never be updated again). Add a new hand-edited file to the list. If
 Emacs itself fails, its output is printed. The script works from any
 directory.
+
+Every =:tangle= target in this file is a path relative to the repository,
+never =~/conf/...=. A second checkout (a git worktree for a branch) then
+tangles into itself. With an absolute target it would overwrite the
+files in =~/conf=, which are the ones that the machine is using. The
+script fails if tangling writes a file outside the checkout that it is
+in.
 
 The generated files are deliberately not run through formatters: a
 formatter would be undone by the next tangle. Fix formatting in
@@ -6903,6 +6910,14 @@ if [ -n "${changed}" ]; then
 fi
 
 root="$(pwd -P)"
+# Emacs's messages are in the output too, so only look at the paths.
+outside="$(grep '^/' <<<"${tangled}" | grep -v -F "${root}/" || true)"
+if [ -n "${outside}" ]; then
+    echo "Tangling README.org wrote files outside this checkout (use a :tangle"
+    echo "target that is relative to the repository):"
+    echo "${outside}" | sed 's/^/  /'
+    exit 1
+fi
 orphans=""
 while IFS= read -r -d '' file; do
     is_hand_edited "${file}" && continue

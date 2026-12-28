@@ -66,6 +66,14 @@ if [ -n "${changed}" ]; then
 fi
 
 root="$(pwd -P)"
+# Emacs's messages are in the output too, so only look at the paths.
+outside="$(grep '^/' <<<"${tangled}" | grep -v -F "${root}/" || true)"
+if [ -n "${outside}" ]; then
+    echo "Tangling README.org wrote files outside this checkout (use a :tangle"
+    echo "target that is relative to the repository):"
+    echo "${outside}" | sed 's/^/  /'
+    exit 1
+fi
 orphans=""
 while IFS= read -r -d '' file; do
     is_hand_edited "${file}" && continue
