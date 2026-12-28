@@ -633,7 +633,7 @@ Doom is pinned to one commit of [[https://github.com/doomemacs/doomemacs][doomem
 the same Doom and an upgrade is a change to this file:
 
 #+begin_src text :eval no :exports code :tangle doom-rev :padline no
-01d68aaf6bd7db073365385cd82e1ad7e815295c
+49213b43777c7bda1f59741aed40e55a6484d2c7
 #+end_src
 
 Doom's modules are a git submodule of that repository (=sources/doom+=,
