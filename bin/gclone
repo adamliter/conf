@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -o errexit
+set -o nounset
+set -o pipefail
+
+usage() {
+    echo "usage: gclone [--plain] [--reftable] <repo|owner/repo|url> [dir]" >&2
+    exit 2
+}
+
+plain=0
+reftable=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --plain) plain=1; shift ;;
+        --reftable) reftable=1; shift ;;
+        -*) usage ;;
+        *) break ;;
+    esac
+done
+src="${1:-}"
+[ -n "${src}" ] || usage
+case "${src}" in
+    *://* | *:*) url="${src}" ;;
+    */*) url="git@github.com:${src}.git" ;;
+    *) url="git@github.com:adamliter/${src}.git" ;;
+esac
+name="${2:-}"
+if [ -z "${name}" ]; then
+    name="${url%/}"
+    name="${name##*/}"
+    name="${name##*:}"
+    name="${name%.git}"
+fi
+case "${name}" in
+    "" | . | .. | */*) echo "gclone: cannot use '${name}' as a directory name" >&2; exit 2 ;;
+esac
+root="${HOME}/git"
+dest="${root}/${name}"
+bin="$(dirname "$0")"
+if [ -e "${dest}" ] || [ -L "${dest}" ]; then
+    echo "${dest} already exists" >&2
+    exit 1
+fi
+mkdir -p "${root}"
+if [ "${plain}" = 1 ]; then
+    git clone "${url}" "${dest}"
+    "${bin}/install-hooks" "${dest}" \
+        || echo "WARNING: could not install the prek hooks; run install-hooks ${dest}." >&2
+    exit
+fi
+created=0
+cleanup() {
+    local status=$?
+    if [ "${status}" -ne 0 ] && [ "${created}" = 1 ]; then
+        rm -rf "${dest}"
+        echo "gclone failed; removed ${dest}" >&2
+    fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+mkdir "${dest}"
+created=1
+bare="${dest}/.bare"
+clone_args=(--bare)
+if [ "${reftable}" = 1 ]; then
+    clone_args+=(--ref-format=reftable)
+fi
+git clone "${clone_args[@]}" "${url}" "${bare}"
+printf 'gitdir: ./.bare\n' > "${dest}/.git"
+git -C "${bare}" config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+git -C "${bare}" fetch origin
+branch="$(git -C "${bare}" symbolic-ref --short HEAD)"
+if ! git -C "${bare}" rev-parse --verify --quiet "refs/heads/${branch}" >/dev/null; then
+    echo "${url} has no commits; made ${dest} without a worktree."
+    exit 0
+fi
+worktree="${dest}/${branch//\//-}"
+git -C "${bare}" worktree add "${worktree}" "${branch}"
+git -C "${worktree}" branch --set-upstream-to="origin/${branch}" "${branch}"
+"${bin}/prune-bare-branches" --yes --repo "${name}" \
+    || echo "WARNING: could not delete the stale local branches; run prune-bare-branches --yes --repo ${name}." >&2
+"${bin}/install-hooks" "${worktree}" \
+    || echo "WARNING: could not install the prek hooks; run install-hooks ${worktree}." >&2

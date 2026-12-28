@@ -4524,6 +4524,197 @@ echo "Installing the prek hooks in ${dir} ..."
 prek -C "${dir}" install --scope repo "${missing[@]}"
 #+end_src
 
+** =gclone=
+:PROPERTIES:
+:header-args:sh: :eval no :exports code :tangle ~/conf/bin/gclone :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
+:END:
+
+Repositories live under =~/git=, each as a bare checkout, so that every
+branch I work on is its own worktree:
+
+#+begin_src text :eval no :exports code :tangle no
+~/git/<repo>/.bare/       the bare repository
+~/git/<repo>/.git         a file, "gitdir: ./.bare"
+~/git/<repo>/<branch>/    one worktree per branch ("/" in a name becomes "-")
+#+end_src
+
+Git commands work from any worktree, and from =~/git/<repo>= itself for
+everything that does not need files (=git fetch=, =git worktree add=, =git
+branch=). A new worktree is a sibling of the others: =git worktree add
+../<name> <branch>= from inside one, or =git worktree add <name> <branch>=
+from =~/git/<repo>=.
+
+=gclone= takes a repository name (=adamliter/<name>= on GitHub), an
+=owner/name= pair on GitHub, or any URL, and an optional directory name.
+It makes the layout above and checks out the default branch. =--plain=
+makes an ordinary clone instead. =--reftable= is for a remote that has
+refs differing only in case, which the default ref storage cannot hold
+on macOS.
+
+A failure after the directory was made (a failed clone or fetch, Ctrl-C)
+removes the directory that this run created, and never one that existed
+before.
+
+=git clone --bare= makes a local branch for every remote branch, and
+nothing updates those afterwards (=git fetch= only updates =origin/*=), so
+=git switch <branch>= would check out a stale copy instead of creating a
+branch that tracks =origin/<branch>=. After the first fetch, =gclone= runs
+=prune-bare-branches= to delete them. It then runs =install-hooks= in the
+new worktree.
+
+#+begin_src sh
+set -o errexit
+set -o nounset
+set -o pipefail
+
+usage() {
+    echo "usage: gclone [--plain] [--reftable] <repo|owner/repo|url> [dir]" >&2
+    exit 2
+}
+
+plain=0
+reftable=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --plain) plain=1; shift ;;
+        --reftable) reftable=1; shift ;;
+        -*) usage ;;
+        *) break ;;
+    esac
+done
+src="${1:-}"
+[ -n "${src}" ] || usage
+case "${src}" in
+    *://* | *:*) url="${src}" ;;
+    */*) url="git@github.com:${src}.git" ;;
+    *) url="git@github.com:adamliter/${src}.git" ;;
+esac
+name="${2:-}"
+if [ -z "${name}" ]; then
+    name="${url%/}"
+    name="${name##*/}"
+    name="${name##*:}"
+    name="${name%.git}"
+fi
+case "${name}" in
+    "" | . | .. | */*) echo "gclone: cannot use '${name}' as a directory name" >&2; exit 2 ;;
+esac
+root="${HOME}/git"
+dest="${root}/${name}"
+bin="$(dirname "$0")"
+if [ -e "${dest}" ] || [ -L "${dest}" ]; then
+    echo "${dest} already exists" >&2
+    exit 1
+fi
+mkdir -p "${root}"
+if [ "${plain}" = 1 ]; then
+    git clone "${url}" "${dest}"
+    "${bin}/install-hooks" "${dest}" \
+        || echo "WARNING: could not install the prek hooks; run install-hooks ${dest}." >&2
+    exit
+fi
+created=0
+cleanup() {
+    local status=$?
+    if [ "${status}" -ne 0 ] && [ "${created}" = 1 ]; then
+        rm -rf "${dest}"
+        echo "gclone failed; removed ${dest}" >&2
+    fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+mkdir "${dest}"
+created=1
+bare="${dest}/.bare"
+clone_args=(--bare)
+if [ "${reftable}" = 1 ]; then
+    clone_args+=(--ref-format=reftable)
+fi
+git clone "${clone_args[@]}" "${url}" "${bare}"
+printf 'gitdir: ./.bare\n' > "${dest}/.git"
+git -C "${bare}" config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
+git -C "${bare}" fetch origin
+branch="$(git -C "${bare}" symbolic-ref --short HEAD)"
+if ! git -C "${bare}" rev-parse --verify --quiet "refs/heads/${branch}" >/dev/null; then
+    echo "${url} has no commits; made ${dest} without a worktree."
+    exit 0
+fi
+worktree="${dest}/${branch//\//-}"
+git -C "${bare}" worktree add "${worktree}" "${branch}"
+git -C "${worktree}" branch --set-upstream-to="origin/${branch}" "${branch}"
+"${bin}/prune-bare-branches" --yes --repo "${name}" \
+    || echo "WARNING: could not delete the stale local branches; run prune-bare-branches --yes --repo ${name}." >&2
+"${bin}/install-hooks" "${worktree}" \
+    || echo "WARNING: could not install the prek hooks; run install-hooks ${worktree}." >&2
+#+end_src
+
+** =prune-bare-branches=
+:PROPERTIES:
+:header-args:sh: :eval no :exports code :tangle ~/conf/bin/prune-bare-branches :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
+:END:
+
+Delete the stale local branches in the bare checkouts under =~/git= (see
+=gclone=). It keeps the default branch, every branch that a worktree has
+checked out, and every branch with a commit that is on no remote branch,
+whoever wrote it. It deletes the rest, which loses nothing: all of their
+commits are on a remote branch. A repository without a remote therefore
+never loses a branch. Without =--yes= it only lists what it would delete.
+=--repo <name>= limits it to one repository. Running it again is harmless.
+
+#+begin_src sh
+set -o errexit
+set -o nounset
+set -o pipefail
+
+usage() {
+    echo "usage: prune-bare-branches [--yes] [--repo <name>]" >&2
+    exit "${1:-2}"
+}
+
+yes=0
+only=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --yes) yes=1 ;;
+        --repo) only="${2:-}"; [ -n "${only}" ] || usage; shift ;;
+        -h | --help) usage 0 ;;
+        ,*) usage ;;
+    esac
+    shift
+done
+
+tab="$(printf '\t')"
+
+for bare in "${HOME}/git/"*/.bare; do
+    [ -d "${bare}" ] || continue
+    repo="$(basename "$(dirname "${bare}")")"
+    [ -z "${only}" ] || [ "${only}" = "${repo}" ] || continue
+    # The default branch and the branches that worktrees have checked out.
+    keep="$(git -C "${bare}" symbolic-ref --short HEAD)"$'\n'"$(git -C "${bare}" worktree list --porcelain | sed -n 's|^branch refs/heads/||p')"
+    delete=()
+    kept=0
+    while IFS="${tab}" read -r name tip; do
+        if grep -qxF -- "${name}" <<<"${keep}"; then
+            kept=$((kept + 1))
+        elif [ -n "$(git -C "${bare}" rev-list --max-count=1 "${tip}" --not --remotes)" ]; then
+            kept=$((kept + 1))
+            echo "  ${repo}: keeping ${name} (commits that are on no remote branch)"
+        else
+            delete+=("${name}")
+        fi
+    done < <(git -C "${bare}" for-each-ref \
+        --format="%(refname:short)${tab}%(objectname)" refs/heads)
+    if [ "${#delete[@]}" -eq 0 ]; then
+        echo "${repo}: nothing to delete (${kept} kept)"
+    elif [ "${yes}" = 1 ]; then
+        printf 'delete refs/heads/%s\n' "${delete[@]}" | git -C "${bare}" update-ref --stdin
+        echo "${repo}: deleted ${#delete[@]} local branches (${kept} kept)"
+    else
+        echo "${repo}: would delete ${#delete[@]} local branches (${kept} kept); run with --yes"
+    fi
+done
+#+end_src
+
 * Applications and GUIs
 
 Each application is a cask in the =Brewfile=. =bootstrap.sh= installs them

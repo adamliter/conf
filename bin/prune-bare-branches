@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -o errexit
+set -o nounset
+set -o pipefail
+
+usage() {
+    echo "usage: prune-bare-branches [--yes] [--repo <name>]" >&2
+    exit "${1:-2}"
+}
+
+yes=0
+only=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --yes) yes=1 ;;
+        --repo) only="${2:-}"; [ -n "${only}" ] || usage; shift ;;
+        -h | --help) usage 0 ;;
+        *) usage ;;
+    esac
+    shift
+done
+
+tab="$(printf '\t')"
+
+for bare in "${HOME}/git/"*/.bare; do
+    [ -d "${bare}" ] || continue
+    repo="$(basename "$(dirname "${bare}")")"
+    [ -z "${only}" ] || [ "${only}" = "${repo}" ] || continue
+    # The default branch and the branches that worktrees have checked out.
+    keep="$(git -C "${bare}" symbolic-ref --short HEAD)"$'\n'"$(git -C "${bare}" worktree list --porcelain | sed -n 's|^branch refs/heads/||p')"
+    delete=()
+    kept=0
+    while IFS="${tab}" read -r name tip; do
+        if grep -qxF -- "${name}" <<<"${keep}"; then
+            kept=$((kept + 1))
+        elif [ -n "$(git -C "${bare}" rev-list --max-count=1 "${tip}" --not --remotes)" ]; then
+            kept=$((kept + 1))
+            echo "  ${repo}: keeping ${name} (commits that are on no remote branch)"
+        else
+            delete+=("${name}")
+        fi
+    done < <(git -C "${bare}" for-each-ref \
+        --format="%(refname:short)${tab}%(objectname)" refs/heads)
+    if [ "${#delete[@]}" -eq 0 ]; then
+        echo "${repo}: nothing to delete (${kept} kept)"
+    elif [ "${yes}" = 1 ]; then
+        printf 'delete refs/heads/%s\n' "${delete[@]}" | git -C "${bare}" update-ref --stdin
+        echo "${repo}: deleted ${#delete[@]} local branches (${kept} kept)"
+    else
+        echo "${repo}: would delete ${#delete[@]} local branches (${kept} kept); run with --yes"
+    fi
+done
