@@ -12,7 +12,9 @@ case "${mode}" in
         ;;
 esac
 
-doom="${HOME}/.config/emacs/bin/doom"
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+emacs_dir="${HOME}/.config/emacs"
+doom="${emacs_dir}/bin/doom"
 stamp="${XDG_STATE_HOME:-${HOME}/.local/state}/conf/doom-sync.sha256"
 
 if [ ! -x "${doom}" ]; then
@@ -24,10 +26,13 @@ emacs="$(command -v emacs || echo /opt/homebrew/bin/emacs)"
 config_hash="$(cat "${HOME}/.config/doom/init.el" "${HOME}/.config/doom/packages.el" \
     | shasum -a 256 | cut -d' ' -f1)"
 emacs_version="$("${emacs}" --version | head -n 1)"
+pin="$(head -n 1 "${repo}/doom-rev")"
+head="$(command git -C "${emacs_dir}" rev-parse HEAD)"
 current="${config_hash}
-${emacs_version}"
+${emacs_version}
+${pin}"
 
-if [ -f "${stamp}" ] && [ "$(cat "${stamp}")" = "${current}" ]; then
+if [ "${head}" = "${pin}" ] && [ -f "${stamp}" ] && [ "$(cat "${stamp}")" = "${current}" ]; then
     exit 0
 fi
 
@@ -37,12 +42,28 @@ last_version=""
 if [ -f "${stamp}" ]; then
     last_version="$(sed -n '2p' "${stamp}")"
 fi
-sync_args=(sync)
-reason="init.el or packages.el changed since the last scripts/doom-sync"
-if [ -n "${last_version}" ] && [ "${last_version}" != "${emacs_version}" ]; then
-    sync_args=(sync --rebuild)
-    reason="Emacs changed from '${last_version}' to '${emacs_version}', so the packages need a rebuild"
+last_hash=""
+if [ -f "${stamp}" ]; then
+    last_hash="$(sed -n '1p' "${stamp}")"
 fi
+sync_args=(sync)
+reasons=()
+if [ "${head}" != "${pin}" ]; then
+    sync_args+=(-u)
+    reasons+=("Doom is at ${head:0:9} and doom-rev pins ${pin:0:9}")
+fi
+if [ -n "${last_version}" ] && [ "${last_version}" != "${emacs_version}" ]; then
+    sync_args+=(--rebuild)
+    reasons+=("Emacs changed from '${last_version}' to '${emacs_version}', so the packages need a rebuild")
+fi
+if [ "${last_hash}" != "${config_hash}" ]; then
+    reasons+=("init.el or packages.el changed since the last scripts/doom-sync")
+fi
+if [ "${#reasons[@]}" -eq 0 ]; then
+    reasons+=("the record of the last sync is out of date")
+fi
+reason="$(printf '%s; ' "${reasons[@]}")"
+reason="${reason%; }"
 
 if [ "${mode}" = check ]; then
     echo "DRIFT: doom sync is needed (${reason})"
@@ -53,6 +74,23 @@ fi
 # instead of waiting for an answer that cannot come.
 if [ ! -t 0 ]; then
     exec < /dev/null
+fi
+
+if [ "${head}" != "${pin}" ]; then
+    branch="$(command git -C "${emacs_dir}" symbolic-ref --quiet --short HEAD || true)"
+    if [ "${branch}" != master ]; then
+        echo "ERROR: ${emacs_dir} is not on master (it is on '${branch:-no branch}'); not moving it to the pin." >&2
+        exit 1
+    fi
+    if [ -n "$(command git -C "${emacs_dir}" status --porcelain --untracked-files=no)" ]; then
+        echo "ERROR: ${emacs_dir} has local changes; not moving it to the pin." >&2
+        exit 1
+    fi
+    if ! command git -C "${emacs_dir}" cat-file -e "${pin}^{commit}" 2>/dev/null; then
+        command git -C "${emacs_dir}" fetch --quiet origin
+    fi
+    echo "Moving Doom Emacs from ${head:0:9} to ${pin:0:9} ..."
+    command git -C "${emacs_dir}" reset --quiet --hard "${pin}"
 fi
 
 echo "Synchronizing Doom Emacs (${reason}) ..."
