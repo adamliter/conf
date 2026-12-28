@@ -142,6 +142,12 @@ else
 fi
 mkdir -p "${HOME}/.gnupg"
 chmod 700 "${HOME}/.gnupg"
+herdr_integrations="$(herdr integration status)"
+for agent in claude codex opencode; do
+    if ! grep -q "^${agent}: current" <<<"${herdr_integrations}"; then
+        herdr integration install "${agent}"
+    fi
+done
 mise install github:artempyanykh/marksman
 mkdir -p ~/.config/opencode
 if [ -f ~/.config/opencode/cli.json ]; then
@@ -167,6 +173,21 @@ mise install node
 eval "$(mise env)"
 "${HOME}/conf/scripts/tools" apply \
     || echo "WARNING: some pinned tools were not installed; fix them and run bootstrap.sh apply again."
+mkdir -p "${HOME}/.config/herdr-app"
+if [ -f "${HOME}/.config/herdr-app/settings.json" ]; then
+    if ! (
+        umask 077
+        jq -s '.[0] * .[1]' "${HOME}/.config/herdr-app/settings.json" ~/conf/herdr-app/settings.json \
+            > "${HOME}/.config/herdr-app/settings.json.new"
+    ); then
+        rm -f "${HOME}/.config/herdr-app/settings.json.new"
+        echo "ERROR: could not merge herdr-app/settings.json into ${HOME}/.config/herdr-app/settings.json" >&2
+        exit 1
+    fi
+    mv "${HOME}/.config/herdr-app/settings.json.new" "${HOME}/.config/herdr-app/settings.json"
+else
+    cp ~/conf/herdr-app/settings.json "${HOME}/.config/herdr-app/settings.json"
+fi
 thaw_profiles="${HOME}/Library/Application Support/Thaw/Profiles"
 mkdir -p "${thaw_profiles}"
 if [ -z "$(find "${thaw_profiles}" -name '*.json' -print -quit)" ]; then

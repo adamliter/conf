@@ -12,6 +12,7 @@ git/gitconfig -> .gitconfig
 git/gitignore_global -> .gitignore_global
 git/gitattributes_global -> .gitattributes_global
 gnupg/gpg-agent.conf -> .gnupg/gpg-agent.conf
+herdr/config.toml -> .config/herdr/config.toml
 htop/htoprc -> .config/htop/htoprc
 mise/config.toml -> .config/mise/config.toml
 opencode/opencode.json -> .config/opencode/opencode.json

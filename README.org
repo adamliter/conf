@@ -3158,12 +3158,97 @@ brew "helm"
 
 ** herdr
 
-An agent multiplexer for the terminal.
+[[https://herdr.dev][=herdr=]] is a terminal multiplexer for coding agents: a background server
+keeps panes (and the agents in them) running when the window closes, and
+a sidebar shows which agent is working, blocked, or idle. It uses the
+same =ctrl+b= prefix as =tmux=, so do not nest them. The Herdr App (see
+/Herdr App/) is a separate program with its own server; the two cannot see
+each other's panes, and the maintainers say that is on purpose
+(herdr-app issues 63 and 96).
+
+After a reboot, herdr restores the layout and folders, and resumes each
+agent's conversation (for Claude Code, with =claude --resume <id>=). That
+needs herdr's integration for the agent. The one for Claude Code adds a
+=SessionStart= hook to =~/.claude/settings.json= and installs
+=~/.claude/hooks/herdr-agent-state.sh=, which does nothing outside herdr;
+the ones for Codex and opencode put a script and a plugin in those
+tools' own folders. Running processes do not survive a reboot; only the
+conversations do. Homebrew installs and updates herdr, so =herdr update=
+is disabled.
 
 *** Installation
+:PROPERTIES:
+:header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+:END:
 
 #+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
 brew "herdr"
+#+end_src
+
+The integrations for Claude Code, Codex and opencode are installed once;
+=herdr integration status= reports =current= for one that is up to date.
+
+#+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+herdr_integrations="$(herdr integration status)"
+for agent in claude codex opencode; do
+    if ! grep -q "^${agent}: current" <<<"${herdr_integrations}"; then
+        herdr integration install "${agent}"
+    fi
+done
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+if command -v herdr >/dev/null 2>&1; then
+    herdr_integrations="$(herdr integration status)"
+    for agent in claude codex opencode; do
+        grep -q "^${agent}: current" <<<"${herdr_integrations}" \
+            || drift "herdr's ${agent} integration is not installed or is out of date (herdr integration install ${agent})"
+    done
+fi
+#+end_src
+
+*** Configuration
+
+The theme is the light =one-light=, to match the terminal's background,
+and does not follow the system appearance. The default prefix (=ctrl+b=)
+stays, and every action keeps its prefix binding. The =cmd= shortcuts
+beside them (=cmd+t= for a new tab, =cmd+1..9= to switch tabs, =cmd+ctrl+1..9=
+for workspaces, =cmd+ctrl+alt+1..9= for agents) only reach herdr from a
+terminal that passes them on; Ghostty here keeps =cmd+t= and the rest for
+its own tabs and splits, so for now only the prefix bindings work.
+
+#+begin_src text :eval no :exports code :tangle links :padline no
+herdr/config.toml -> .config/herdr/config.toml
+#+end_src
+
+#+begin_src toml :eval no :exports code :tangle herdr/config.toml :mkdirp yes :padline no
+onboarding = false
+
+[keys]
+new_tab = ["prefix+c", "cmd+t"]
+close_tab = ["prefix+shift+x", "cmd+w"]
+new_workspace = ["prefix+shift+n", "cmd+n"]
+close_workspace = ["prefix+shift+d", "cmd+shift+w"]
+previous_workspace = "cmd+shift+up"
+next_workspace = "cmd+shift+down"
+switch_workspace = "cmd+ctrl+1..9"
+previous_agent = "cmd+ctrl+up"
+next_agent = "cmd+ctrl+down"
+focus_agent = "cmd+ctrl+alt+1..9"
+split_vertical = ["prefix+v", "cmd+d"]
+split_horizontal = ["prefix+minus", "cmd+shift+d"]
+previous_tab = ["prefix+p", "cmd+shift+["]
+next_tab = ["prefix+n", "cmd+shift+]"]
+switch_tab = ["prefix+1..9", "cmd+1..9"]
+focus_pane_left = ["prefix+h", "cmd+alt+left"]
+focus_pane_down = ["prefix+j", "cmd+alt+down"]
+focus_pane_up = ["prefix+k", "cmd+alt+up"]
+focus_pane_right = ["prefix+l", "cmd+alt+right"]
+zoom = ["prefix+z", "cmd+shift+enter"]
+
+[theme]
+name = "one-light"
+auto_switch = false
 #+end_src
 
 ** htop
@@ -4592,6 +4677,65 @@ Video transcoder.
 
 #+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
 cask "handbrake-app"
+#+end_src
+
+** Herdr App
+
+The Herdr App is a native desktop client for =herdr-core= (=hc=), a
+different server from the one the =herdr= terminal UI runs (see /herdr/).
+The terminal UI resumes agent sessions after a reboot; the app brings
+panes back as plain shells until Claude Code reports how to resume
+(herdr-app issue 974). The app keeps its settings in
+=~/.config/herdr-app=, and rewrites =settings.json= itself, so that file is
+merged and not symlinked, as for =~/.claude/settings.json=. Only two
+settings are tracked: =telemetry= off (it otherwise sends daily usage
+counts to herdr.dev) and =updates= off (Homebrew updates it).
+
+*** Installation
+:PROPERTIES:
+:header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+:END:
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "herdr-app"
+#+end_src
+
+The settings have to be in place before the first launch, or the app
+sends telemetry once first.
+
+#+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+mkdir -p "${HOME}/.config/herdr-app"
+if [ -f "${HOME}/.config/herdr-app/settings.json" ]; then
+    if ! (
+        umask 077
+        jq -s '.[0] * .[1]' "${HOME}/.config/herdr-app/settings.json" ~/conf/herdr-app/settings.json \
+            > "${HOME}/.config/herdr-app/settings.json.new"
+    ); then
+        rm -f "${HOME}/.config/herdr-app/settings.json.new"
+        echo "ERROR: could not merge herdr-app/settings.json into ${HOME}/.config/herdr-app/settings.json" >&2
+        exit 1
+    fi
+    mv "${HOME}/.config/herdr-app/settings.json.new" "${HOME}/.config/herdr-app/settings.json"
+else
+    cp ~/conf/herdr-app/settings.json "${HOME}/.config/herdr-app/settings.json"
+fi
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+if [ -f "${HOME}/.config/herdr-app/settings.json" ]; then
+    jq -e --slurpfile tracked "${repo}/herdr-app/settings.json" '(. * $tracked[0]) == .' \
+        "${HOME}/.config/herdr-app/settings.json" >/dev/null \
+        || drift "${HOME}/.config/herdr-app/settings.json does not contain herdr-app/settings.json (run bootstrap.sh apply)"
+else
+    drift "${HOME}/.config/herdr-app/settings.json does not exist"
+fi
+#+end_src
+
+#+begin_src json :eval no :exports code :tangle herdr-app/settings.json :mkdirp yes :padline no
+{
+  "telemetry": false,
+  "updates": "off"
+}
 #+end_src
 
 ** Inkscape

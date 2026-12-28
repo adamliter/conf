@@ -59,6 +59,13 @@ run_check "${repo}/scripts/emacs-apps" check
 [ -f "${HOME}/Library/LaunchAgents/sh.brew.emacs-plus@31.plist" ] \
     || drift "the Emacs daemon is not set up to start at login (brew services start emacs-plus@31)"
 [ "$(stat -f %Lp "${HOME}/.gnupg" 2>/dev/null)" = 700 ] || drift "${HOME}/.gnupg is not mode 700"
+if command -v herdr >/dev/null 2>&1; then
+    herdr_integrations="$(herdr integration status)"
+    for agent in claude codex opencode; do
+        grep -q "^${agent}: current" <<<"${herdr_integrations}" \
+            || drift "herdr's ${agent} integration is not installed or is out of date (herdr integration install ${agent})"
+    done
+fi
 if command -v mise >/dev/null 2>&1; then
     if missing="$(cd "${HOME}" && mise ls --missing 2>&1)"; then
         [ -z "${missing}" ] || drift "mise tools are not installed: ${missing}"
@@ -80,6 +87,13 @@ fi
 run_check "${repo}/scripts/tools" check
 [ -d "${HOME}/Applications/Chrome Apps.localized/Google Meet.app" ] \
     || warn "the Google Meet web app is not installed (open meet.google.com in Chrome and install it)"
+if [ -f "${HOME}/.config/herdr-app/settings.json" ]; then
+    jq -e --slurpfile tracked "${repo}/herdr-app/settings.json" '(. * $tracked[0]) == .' \
+        "${HOME}/.config/herdr-app/settings.json" >/dev/null \
+        || drift "${HOME}/.config/herdr-app/settings.json does not contain herdr-app/settings.json (run bootstrap.sh apply)"
+else
+    drift "${HOME}/.config/herdr-app/settings.json does not exist"
+fi
 for profile in "${repo}"/thaw/Profiles/*.json; do
     cmp -s "${profile}" "${HOME}/Library/Application Support/Thaw/Profiles/$(basename "${profile}")" \
         || warn "Thaw's $(basename "${profile}") differs from thaw/Profiles (see the Thaw section of README.org)"
