@@ -22,7 +22,13 @@ dests=$'\n'
 
 while IFS= read -r line; do
     case "${line}" in '' | '#'*) continue ;; esac
-    source="${conf}/${line%% -> *}"
+    source="${line%% -> *}"
+    # A source that starts with ~/ is in another repository in the home
+    # directory (see "ssh"); anything else is in ~/conf.
+    case "${source}" in
+        [~]/*) source="${HOME}/${source:2}" ;;
+        *) source="${conf}/${source}" ;;
+    esac
     dest="${line#* -> }"
     case "${dest}" in */) dest="${dest}$(basename "${source}")" ;; esac
     dest="${HOME}/${dest}"
