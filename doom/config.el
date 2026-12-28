@@ -97,7 +97,59 @@
 ;; they are implemented.
 
 (setq +latex-viewers '(pdf-tools skim evince sumatrapdf zathura okular))
-(setq projectile-project-search-path '("~/git/"))
+;; Repositories in ~/git are bare checkouts:
+;;
+;;   ~/git/<repo>/.bare/       the bare repository
+;;   ~/git/<repo>/.git         a file, "gitdir: ./.bare"
+;;   ~/git/<repo>/<branch>/    one worktree per branch
+;;
+;; Projectile searches a path to exactly the depth given, so depth 2 finds the
+;; worktrees and depth 1 finds anything that is still a plain clone. The
+;; container ~/git/<repo> has a .git file and would count as a project of its
+;; own, so it is ignored, and so is anything inside .bare.
+(defun adamliter/worktree-branch (root)
+  "Return the branch checked out in the worktree at ROOT, or nil.
+Reads the worktree's HEAD so that slashes in branch names are preserved."
+  (let ((dotgit (expand-file-name ".git" root)))
+    (when (file-regular-p dotgit)
+      (with-temp-buffer
+        (insert-file-contents dotgit)
+        (when (looking-at "gitdir: \\(.+\\)")
+          (let ((head (expand-file-name "HEAD"
+                                        (expand-file-name (match-string 1)
+                                                          root))))
+            (when (file-readable-p head)
+              (with-temp-buffer
+                (insert-file-contents head)
+                (when (looking-at "ref: refs/heads/\\(.+\\)")
+                  (match-string 1))))))))))
+
+(defun adamliter/projectile-project-name (root)
+  "Name projects <repo>:<branch> for worktrees of bare checkouts.
+Other projects use their directory name."
+  (let* ((dir (directory-file-name root))
+         (parent (file-name-directory dir))
+         (name (file-name-nondirectory dir)))
+    (if (file-directory-p (expand-file-name ".bare" parent))
+        (let ((repo (file-name-nondirectory (directory-file-name parent)))
+              (branch (adamliter/worktree-branch root)))
+          (if branch
+              (concat repo ":" branch)
+            name))
+      name)))
+
+(defun adamliter/projectile-ignored-project-p (root)
+  "Return non-nil for a bare checkout's container and for its .bare directory."
+  (let ((root (file-name-as-directory (expand-file-name root))))
+    (or (string-match-p "/\\.bare/" root)
+        (file-directory-p (expand-file-name ".bare" root)))))
+
+(setq projectile-project-search-path '(("~/git/" . 1) ("~/git/" . 2))
+      projectile-project-name-function #'adamliter/projectile-project-name
+      projectile-ignored-project-function #'adamliter/projectile-ignored-project-p)
+
+(with-eval-after-load 'projectile
+  (projectile-add-known-project "~/conf/"))
 (setq auth-sources '("~/.authinfo.gpg"))
 (setq doom-scratch-initial-major-mode 'org-mode)
 
