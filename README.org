@@ -1530,6 +1530,12 @@ shell command such as =cat .env= is not blocked, so the list guards
 against accidents and is not a boundary. The merge takes the union of
 the =deny= and =allow= lists, so permissions added by hand are kept.
 
+Plugins installed with =claude plugin install= or =/plugin= are written only
+to the live file. Claude Code installs every plugin in =enabledPlugins=
+from its marketplace on startup, so there are no =claude plugin install=
+commands to run here, and =scripts/check-claude-plugins= fails when a
+plugin is enabled on this machine but not in the tracked file.
+
 The tracked file sets no =model=, and the merge keeps the live one. The
 new file is created with mode 600, and a =jq= failure stops the bootstrap
 with the live file untouched.
@@ -1600,6 +1606,7 @@ chmod 600 ~/.claude/settings.json
 #+end_src
 
 #+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+run_check "${repo}/scripts/check-claude-plugins"
 if [ -f "${HOME}/.claude/settings.json" ]; then
     # model is left out: /model changes it all the time. The permission lists
     # may hold more than the tracked ones, so they are compared as subsets.
@@ -4669,6 +4676,49 @@ if [ -n "${orphans}" ]; then
     echo "Tracked files that README.org does not produce (add a source block for each,"
     echo "remove it, or list it in hand_edited in README.org):"
     printf '%s' "${orphans}"
+    exit 1
+fi
+#+end_src
+
+** =check-claude-plugins=
+:PROPERTIES:
+:header-args:sh: :eval no :exports code :tangle scripts/check-claude-plugins :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
+:END:
+
+Plugins installed with =claude plugin install= or =/plugin= are written only
+to =~/.claude/settings.json=. This script is run by the =machine-in-sync=
+hook (through =bootstrap.sh check=). It fails if a plugin is enabled there
+but is not enabled in the tracked =claude/settings.json=, so that a new
+machine would not get it. It does nothing if =~/.claude/settings.json=
+does not exist, and it works from any directory. Fix a failure by adding
+the plugin to =enabledPlugins= in =README.org= (or by setting it to =false= to
+ignore it).
+
+#+begin_src sh
+set -o errexit
+set -o nounset
+set -o pipefail
+
+cd "$(dirname "$0")/.."
+
+live="${HOME}/.claude/settings.json"
+tracked="claude/settings.json"
+
+if [ ! -f "${live}" ]; then
+    exit 0
+fi
+
+enabled() {
+    jq -r '(.enabledPlugins // {}) | to_entries[] | select(.value == true) | .key' "$1" | sort
+}
+
+# comm exits 0 here; -23 keeps lines only in the first (live) list.
+untracked="$(comm -23 <(enabled "${live}") <(enabled "${tracked}"))"
+
+if [ -n "${untracked}" ]; then
+    echo "Plugins enabled in ~/.claude/settings.json but not in ${tracked}:"
+    echo "${untracked}" | sed 's/^/  /'
+    echo "Add them to enabledPlugins in README.org (or set them to false), then re-tangle."
     exit 1
 fi
 #+end_src

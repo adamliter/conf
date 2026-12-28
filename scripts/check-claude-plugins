@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -o errexit
+set -o nounset
+set -o pipefail
+
+cd "$(dirname "$0")/.."
+
+live="${HOME}/.claude/settings.json"
+tracked="claude/settings.json"
+
+if [ ! -f "${live}" ]; then
+    exit 0
+fi
+
+enabled() {
+    jq -r '(.enabledPlugins // {}) | to_entries[] | select(.value == true) | .key' "$1" | sort
+}
+
+# comm exits 0 here; -23 keeps lines only in the first (live) list.
+untracked="$(comm -23 <(enabled "${live}") <(enabled "${tracked}"))"
+
+if [ -n "${untracked}" ]; then
+    echo "Plugins enabled in ~/.claude/settings.json but not in ${tracked}:"
+    echo "${untracked}" | sed 's/^/  /'
+    echo "Add them to enabledPlugins in README.org (or set them to false), then re-tangle."
+    exit 1
+fi

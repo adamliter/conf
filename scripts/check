@@ -30,6 +30,7 @@ run_check "${repo}/scripts/treesit-grammars" check
 grep -qx /opt/homebrew/bin/bash /etc/shells || drift "/etc/shells does not list /opt/homebrew/bin/bash"
 [ "$(dscl . -read "${HOME}" UserShell | awk '{print $2}')" = /opt/homebrew/bin/bash ] \
     || drift "the login shell is not /opt/homebrew/bin/bash"
+run_check "${repo}/scripts/check-claude-plugins"
 if [ -f "${HOME}/.claude/settings.json" ]; then
     # model is left out: /model changes it all the time. The permission lists
     # may hold more than the tracked ones, so they are compared as subsets.
