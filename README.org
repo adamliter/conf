@@ -1034,6 +1034,15 @@ on first use); =pipenv=, =nosetests= and =pytest= (=uv= and each project's own
 environment cover them); global =stylelint= and =js-beautify=; =zig=; and the
 Symbola font.
 
+***** TODO Set up Java and Kotlin
+
+The =java= and =kotlin= modules are on in =doom/init.el=, but only their
+syntax highlighting works: there is no JDK, no Kotlin language server
+and no =ktlint= on this machine. To do: pick how to install a JDK (=mise=
+would fit how Node and Go are installed), install =kotlin-language-server=
+and =ktlint=, add them to the table above, and take them out of the list
+of things that are not set up on purpose.
+
 **** Tangle away
 
 Next, the script tangles the file =${HOME}/conf/main/README.org= in order to
@@ -1263,6 +1272,20 @@ the links whose source is in one of those repositories.
 #+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
 run_check "${repo}/scripts/repos" check
 #+end_src
+
+** TODO Linux support
+
+Everything here assumes macOS on Apple Silicon. Once my homelab exists I
+want the parts that make sense on a server to work on Linux too. Only
+=scripts/link= does today: it needs nothing but =bash=, so it can already
+link my Bash configuration there. To do, roughly:
+
+- split what is installed into groups (the shell and command line tools
+  everywhere; Emacs, the applications and the macOS settings only on the
+  laptop), and let =bootstrap.sh= take the groups to set up;
+- a package list for Linux next to the =Brewfile=;
+- guard the macOS-only steps (=defaults=, the Dock, =~/Library=, Homebrew
+  paths) by operating system.
 
 * Command line utilities
 
@@ -4019,6 +4042,18 @@ brew "pass"
 *** Config
 
 No current configuration for pass.
+
+*** TODO Replace the password store
+
+I plan to move from =pass= to [[https://www.gopass.pw/][gopass]] or 1Password. Nothing is decided or
+changed yet. When that happens, revisit:
+
+- the =pass= aliases and their completion in my =.bashrc= (=pp=, =ppass=,
+  =lb-pass=, and the shortcuts for single sites), and the =HISTIGNORE=
+  entries for them;
+- the =~/.password-store= entries in the deny lists of Claude Code, Codex
+  and opencode;
+- this section and =pinentry-mac=.
 
 ** pinentry-mac
 
