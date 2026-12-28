@@ -47,7 +47,14 @@ for state in rebase-merge rebase-apply MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD B
     [ ! -e "${dir}/.git/${state}" ] || fail "an operation is in progress (.git/${state})"
 done
 [ ! -e "${dir}/.gitmodules" ] || fail "has submodules (.gitmodules)"
-[ -z "$(ls -A "${dir}/.git/modules" 2>/dev/null)" ] || fail "has submodules (.git/modules)"
+# .git/modules without a .gitmodules file is left over from a submodule that
+# this branch no longer has, and it can stay. But a submodule's directory
+# that is still in the working tree has a .git file with a relative path
+# into .git/modules, and the move would break that.
+if [ -n "$(ls -A "${dir}/.git/modules" 2>/dev/null)" ]; then
+    nested="$(find "${dir}" -mindepth 2 -path "${dir}/.git" -prune -o -name .git -type f -print -quit)"
+    [ -z "${nested}" ] || fail "a submodule's directory is still in the working tree (${nested})"
+fi
 [ -z "$(git -C "${dir}" config --get core.worktree || true)" ] || fail "core.worktree is set"
 worktree_name="${branch//\//-}"
 case "${worktree_name}" in
