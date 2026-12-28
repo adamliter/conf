@@ -145,6 +145,18 @@
 ;; not mode names.)
 (setq-hook! '(python-mode-hook python-ts-mode-hook) +format-with 'ruff)
 
+;; Doom formats with the language server when there is one, and otherwise with
+;; the formatter that Apheleia maps to the major mode. Prefer these instead.
+;; Dockerfiles: Doom's docker module already maps them to dockerfmt; this makes
+;; it win over the language server too.
+(setq-hook! '(dockerfile-mode-hook dockerfile-ts-mode-hook) +format-with 'dockerfmt)
+
+;; TOML: Apheleia's formatter is taplo, which is not installed, and running it
+;; would reformat other people's pyproject.toml files anyway.
+(setq +format-on-save-disabled-modes
+      (append '(toml-ts-mode conf-toml-mode)
+              +format-on-save-disabled-modes))
+
 ;; Use only `ty' as the Python language server. lsp-mode also knows `ruff' (an
 ;; add-on server that runs next to the primary one), `pylsp' and `pyls'.
 ;; Formatting still uses the `ruff format' CLI through the formatter above.

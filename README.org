@@ -954,8 +954,19 @@ run_check "${repo}/scripts/treesit-grammars" check
 ***** Language servers and formatters
 
 Each language module in =init.el= that has =+lsp= needs its server, and some
-need a formatter. The last column names the section of this file that
-installs it.
+need a formatter. The =format= module is on with =+onsave=, so saving a file
+runs its formatter.
+
+- To save once without formatting, give the save command a prefix
+  argument: =SPC u SPC f s= (or =SPC u SPC b s=, or =C-u C-x C-s=). Use this
+  in other people's repositories whose files are not formatted the way
+  the formatter would.
+- To turn formatting on save off for a mode, add the mode to
+  =+format-on-save-disabled-modes= in =doom/config.el=, where TOML already
+  is. Doom leaves out SQL, TeX and LaTeX by itself.
+- To turn it off for one project, put =((nil . ((+format-inhibit . t))))=
+  in a =.dir-locals.el= at its top, or name a mode there in place of =nil=.
+  The last column names the section of this file that installs it.
 
 | Module       | Language server                       | Formatter         | Installed in             |
 |--------------+---------------------------------------+-------------------+--------------------------|
@@ -966,7 +977,7 @@ installs it.
 | ~json~       | JSON server                           | the server        | NodeJS                   |
 | ~yaml~       | ~yaml-language-server~                | the server        | NodeJS                   |
 | ~sh~         | ~bash-language-server~ (~shellcheck~) | ~shfmt~           | NodeJS, below            |
-| ~docker~     | ~docker-langserver~                   | none set up       | NodeJS                   |
+| ~docker~     | ~docker-langserver~                   | ~dockerfmt~       | NodeJS, ~dockerfmt~      |
 | ~markdown~   | ~marksman~                            | none              | ~mise~                   |
 | Typst        | ~tinymist~                            | none              | ~tinymist~               |
 
@@ -2021,6 +2032,19 @@ Symlink it into place:
 
 #+begin_src text :eval no :exports code :tangle links :padline no
 direnv/direnv.toml -> .config/direnv/direnv.toml
+#+end_src
+
+** dockerfmt
+
+*** Installation
+:PROPERTIES:
+:header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+:END:
+
+The formatter Doom's =docker= module runs on save for Dockerfiles.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "dockerfmt"
 #+end_src
 
 ** editorconfig
