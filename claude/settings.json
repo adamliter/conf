@@ -1,6 +1,10 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "theme": "light-ansi",
+  "statusLine": {
+    "type": "command",
+    "command": "~/conf/claude/statusline.sh"
+  },
   "env": {
     "CLAUDE_CODE_ENABLE_TELEMETRY": "0"
   },
