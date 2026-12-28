@@ -4829,6 +4829,24 @@ bin -> bin
 TERM=xterm-emacs emacsclient -t -a="" "$@"
 #+end_src
 
+=ec= opens a terminal frame on the same daemon that the GUI uses, so the
+buffers are shared. I use it inside Herdr inside Ghostty. Doom's =:os tty=
+module is on in =doom/init.el= for these frames. It gives:
+
+- the Kitty keyboard protocol (=kkp=). Without it a terminal cannot tell
+  =C-i= from =TAB=, =C-RET= from =RET=, or =C-<backspace>= from =C-h=. Ghostty
+  speaks it, and Herdr passes it on to the programs inside it;
+- the macOS clipboard for kill and yank, through =pbcopy= and =pbpaste=;
+- a cursor that changes shape with the Evil state.
+
+What a terminal frame still cannot do:
+
+- Cmd key bindings (=s-s=, =s-c=, ...): Ghostty and Herdr keep the Cmd key.
+- =S-RET=: =ghostty/config= sends a line feed for Shift+Enter (for
+  multi-line input in Claude Code), so Emacs gets =C-j=.
+- Wavy underlines (they are straight), images, PDFs and variable-width
+  fonts.
+
 ** =install-hooks=
 :PROPERTIES:
 :header-args:sh: :eval no :exports code :tangle bin/install-hooks :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
