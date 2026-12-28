@@ -2313,7 +2313,7 @@ for Doom Emacs.
 [user]
     name = Adam Liter
     email = io@adamliter.org
-    signkey = 0x98723A2089026CD6
+    signingkey = 0x98723A2089026CD6
 #+end_src
 
 ***** =[core]=

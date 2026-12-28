@@ -4,7 +4,7 @@
 [user]
     name = Adam Liter
     email = io@adamliter.org
-    signkey = 0x98723A2089026CD6
+    signingkey = 0x98723A2089026CD6
 [core]
     editor = "TERM=xterm-emacs emacsclient -t -a=''"
     excludesfile = ~/.gitignore_global
