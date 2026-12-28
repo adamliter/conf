@@ -25,3 +25,4 @@ tmux/tmux.conf -> .tmux.conf
 npm/npmrc -> .npmrc
 bin -> bin
 ghostty/config -> .config/ghostty/config
+iterm2/profiles.json -> Library/Application Support/iTerm2/DynamicProfiles/conf.json
