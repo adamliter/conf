@@ -139,17 +139,33 @@ Other projects use their directory name."
       name)))
 
 (defun adamliter/projectile-ignored-project-p (root)
-  "Return non-nil for a bare checkout's container and for its .bare directory."
+  "Return non-nil for a bare checkout's container and for its .bare directory.
+Also for what Doom ignores by itself (temporary files, its own packages)."
   (let ((root (file-name-as-directory (expand-file-name root))))
-    (or (string-match-p "/\\.bare/" root)
+    (or (doom-project-ignored-p root)
+        (string-match-p "/\\.bare/" root)
         (file-directory-p (expand-file-name ".bare" root)))))
+
+(defun adamliter/projectile-refresh-known-projects (&rest _)
+  "Bring the list of known projects in line with what is on disk.
+Drop projects that are gone or ignored (a clone that became a bare
+checkout leaves its container behind in the list), then look for new
+ones in `projectile-project-search-path'.  Worktrees come and go from
+the shell, so this runs before every project switch; it takes a few
+hundredths of a second."
+  (setq projectile-known-projects
+        (seq-remove #'projectile-ignored-project-p projectile-known-projects))
+  (projectile--cleanup-known-projects)
+  (projectile-discover-projects-in-search-path))
 
 (setq projectile-project-search-path '(("~/git/" . 1) ("~/git/" . 2))
       projectile-project-name-function #'adamliter/projectile-project-name
       projectile-ignored-project-function #'adamliter/projectile-ignored-project-p)
 
 (with-eval-after-load 'projectile
-  (projectile-add-known-project "~/conf/"))
+  (projectile-add-known-project "~/conf/")
+  (advice-add 'projectile-switch-project :before
+              #'adamliter/projectile-refresh-known-projects))
 (setq auth-sources '("~/.authinfo.gpg"))
 (setq doom-scratch-initial-major-mode 'org-mode)
 
