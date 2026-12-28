@@ -101,8 +101,6 @@
 (setq auth-sources '("~/.authinfo.gpg"))
 (setq doom-scratch-initial-major-mode 'org-mode)
 
-(setq lsp-pyright-multi-root nil)
-
 (setq adamliter/my-gpg-key-sign-git-arg (format "--gpg-sign=%s" adamliter/my-gpg-key)
       transient-values
       `(
@@ -142,8 +140,16 @@
 
 (with-eval-after-load 'python
   (set-formatter! 'ruff :modes '(python-mode python-ts-mode)))
+;; Doom formats with the language server when `+format-with' is nil, and `ty'
+;; cannot format, so saving would do nothing. (`setq-hook!' takes hook names,
+;; not mode names.)
+(setq-hook! '(python-mode-hook python-ts-mode-hook) +format-with 'ruff)
+
+;; Use only `ty' as the Python language server. lsp-mode also knows `ruff' (an
+;; add-on server that runs next to the primary one), `pylsp' and `pyls'.
+;; Formatting still uses the `ruff format' CLI through the formatter above.
 (with-eval-after-load 'lsp-mode
-  (add-to-list 'lsp-disabled-clients 'ruff))
+  (setq lsp-disabled-clients '(ruff pylsp pyls)))
 
 (add-to-list 'auto-mode-alist '("\\.typ\\'" . typst-ts-mode))
 (with-eval-after-load 'lsp-mode
