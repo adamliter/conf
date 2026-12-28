@@ -80,5 +80,10 @@ fi
 run_check "${repo}/scripts/tools" check
 [ -d "${HOME}/Applications/Chrome Apps.localized/Google Meet.app" ] \
     || warn "the Google Meet web app is not installed (open meet.google.com in Chrome and install it)"
+if [ -L "${HOME}/Library/KeyBindings/DefaultKeyBinding.dict" ]; then
+    drift "${HOME}/Library/KeyBindings/DefaultKeyBinding.dict is a symlink, which sandboxed applications cannot read (run bootstrap.sh apply)"
+elif ! cmp -s "${repo}/keybindings/DefaultKeyBinding.dict" "${HOME}/Library/KeyBindings/DefaultKeyBinding.dict"; then
+    drift "${HOME}/Library/KeyBindings/DefaultKeyBinding.dict is not a copy of keybindings/DefaultKeyBinding.dict (run bootstrap.sh apply)"
+fi
 run_check "${repo}/bin/install-hooks" check "${HOME}/conf"
 exit "${status}"

@@ -4818,6 +4818,77 @@ cask "font-monaspace"
 cask "font-monaspace-nf"
 #+end_src
 
+* macOS Keybindings
+
+** Configure Emacs-like keybindings system wide
+:PROPERTIES:
+:header-args:conf: :eval no :exports code :tangle keybindings/DefaultKeyBinding.dict :mkdirp yes :padline no
+:END:
+
+#+begin_src conf
+{
+  /* Ctrl shortcuts */
+  "^/" = "undo:"; /* C-/ Undo */
+  "^ " = "setMark:"; /* C-Spc Set mark */
+  "^w" = "deleteToMark:"; /* C-w Delete to mark */
+
+  /* Meta shortcuts */
+  "~f" = "moveWordForward:"; /* M-f Move forward word */
+  "~b" = "moveWordBackward:"; /* M-b Move backward word */
+  "~<" = "moveToBeginningOfDocument:"; /* M-< Move to beginning of document */
+  "~>" = "moveToEndOfDocument:"; /* M-> Move to end of document */
+  "~v" = "pageUp:"; /* M-v Page Up */
+  "~d" = ("setMark:", "moveWordForward:", "deleteToMark:"); /* M-d Kill word forward */
+
+  /* C-x shortcuts */
+  "^x" = {
+    "u" = "undo:"; /* C-x u Undo */
+    "^f" = "openDocument:"; /* C-x C-f Open (find file) */
+    "^x" = "swapWithMark:"; /* C-x C-x Swap with mark */
+    "^m" = "selectToMark:"; /* C-x C-m Select to mark*/
+    "^s" = "saveDocument:"; /* C-x C-s Save */
+    "^w" = "saveDocumentAs:"; /* C-x C-w Save as */
+  };
+}
+#+end_src
+
+macOS already binds the basic Emacs keys (=C-a=, =C-e=, =C-f=, =C-b=, =C-n=, =C-p=,
+=C-d=, =C-h=, =C-k=, =C-y=, =C-t=, =C-o=, =C-v= and =C-l=), so they are not repeated
+here. =M-d= sets the mark, moves and deletes to the mark, so that the word
+goes to the kill buffer and =C-y= brings it back, which =deleteWordForward:=
+does not do. There is no =C-x k=: =performClose:= closes the window that the
+text field is in, which in a browser or a mail client is far more than a
+buffer.
+
+The bindings apply to the text fields of native applications, and
+reportedly to Chrome, Firefox and Electron applications. Editors with
+their own key maps (VS Code, Zed) and terminals ignore them. The Option
+bindings replace the characters that those keys would type (=ƒ=, =∫=, =∂=, =√=).
+An application reads the file when it starts.
+
+The file is copied into place, not symlinked. A sandboxed application
+(TextEdit, Notes, Mail, anything from the App Store) may read
+=~/Library/KeyBindings= but may not follow a link from there into this
+repository, so with a symlink the bindings silently do nothing in those
+applications.
+
+#+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+mkdir -p ~/Library/KeyBindings
+if ! cmp -s ~/conf/keybindings/DefaultKeyBinding.dict ~/Library/KeyBindings/DefaultKeyBinding.dict \
+    || [ -L ~/Library/KeyBindings/DefaultKeyBinding.dict ]; then
+    rm -f ~/Library/KeyBindings/DefaultKeyBinding.dict
+    install -m 644 ~/conf/keybindings/DefaultKeyBinding.dict ~/Library/KeyBindings/DefaultKeyBinding.dict
+fi
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+if [ -L "${HOME}/Library/KeyBindings/DefaultKeyBinding.dict" ]; then
+    drift "${HOME}/Library/KeyBindings/DefaultKeyBinding.dict is a symlink, which sandboxed applications cannot read (run bootstrap.sh apply)"
+elif ! cmp -s "${repo}/keybindings/DefaultKeyBinding.dict" "${HOME}/Library/KeyBindings/DefaultKeyBinding.dict"; then
+    drift "${HOME}/Library/KeyBindings/DefaultKeyBinding.dict is not a copy of keybindings/DefaultKeyBinding.dict (run bootstrap.sh apply)"
+fi
+#+end_src
+
 * Repository checks
 
 ** Hooks
@@ -4894,7 +4965,6 @@ hand_edited=(
     .gitignore
     .pre-commit-config.yaml
     README.org
-    'KeyBindings/*'
     'MailMate/*'
     'doom/*'
 )

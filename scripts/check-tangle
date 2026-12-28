@@ -12,7 +12,6 @@ hand_edited=(
     .gitignore
     .pre-commit-config.yaml
     README.org
-    'KeyBindings/*'
     'MailMate/*'
     'doom/*'
 )

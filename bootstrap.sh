@@ -167,5 +167,11 @@ mise install node
 eval "$(mise env)"
 "${HOME}/conf/scripts/tools" apply \
     || echo "WARNING: some pinned tools were not installed; fix them and run bootstrap.sh apply again."
+mkdir -p ~/Library/KeyBindings
+if ! cmp -s ~/conf/keybindings/DefaultKeyBinding.dict ~/Library/KeyBindings/DefaultKeyBinding.dict \
+    || [ -L ~/Library/KeyBindings/DefaultKeyBinding.dict ]; then
+    rm -f ~/Library/KeyBindings/DefaultKeyBinding.dict
+    install -m 644 ~/conf/keybindings/DefaultKeyBinding.dict ~/Library/KeyBindings/DefaultKeyBinding.dict
+fi
 "${HOME}/conf/bin/install-hooks" "${HOME}/conf" \
     || echo "WARNING: could not install the prek hooks in ~/conf; run bin/install-hooks ~/conf."
