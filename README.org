@@ -4820,8 +4820,6 @@ run_check "${repo}/scripts/tools" check
 bin -> bin
 #+end_src
 
-# TODO: migrate stuff from https://github.com/adamliter/bin
-
 ** =ec=
 :PROPERTIES:
 :header-args:sh: :eval no :exports code :tangle bin/ec :mkdirp yes :shebang "#!/bin/sh" :padline no
