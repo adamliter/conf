@@ -4669,9 +4669,10 @@ so this keeps the repository and only moves it:
 It takes a path, or the name of a directory in =~/git=. It refuses a
 repository that is not on a branch, has no commits, already has linked
 worktrees, is in the middle of a rebase, merge, cherry-pick, revert or
-bisect, or has submodules in the branch that is checked out. Data left
-in =.git/modules= by a submodule that the branch no longer has is fine, as
-long as no directory of that submodule is still in the working tree.
+bisect, or has a submodule that is checked out. For that last case, make
+sure the submodule has nothing of mine that is not pushed, run =git
+submodule deinit --all=, convert, and run =git submodule update --init= in
+the new worktree. Data that a submodule left in =.git/modules= is fine.
 =--dry-run= runs the checks and prints what it would do.
 
 Before and after, it records =git status=, the stash list and every ref.
@@ -4740,14 +4741,12 @@ git -C "${dir}" rev-parse --verify --quiet HEAD >/dev/null \
 for state in rebase-merge rebase-apply MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD BISECT_LOG index.lock; do
     [ ! -e "${dir}/.git/${state}" ] || fail "an operation is in progress (.git/${state})"
 done
-[ ! -e "${dir}/.gitmodules" ] || fail "has submodules (.gitmodules)"
-# .git/modules without a .gitmodules file is left over from a submodule that
-# this branch no longer has, and it can stay. But a submodule's directory
-# that is still in the working tree has a .git file with a relative path
-# into .git/modules, and the move would break that.
-if [ -n "$(ls -A "${dir}/.git/modules" 2>/dev/null)" ]; then
+# A submodule that is checked out has a .git file with a relative path into
+# .git/modules, and the move would break that. One that is not checked out is
+# fine, and so is data that an old submodule left in .git/modules.
+if [ -e "${dir}/.gitmodules" ] || [ -n "$(ls -A "${dir}/.git/modules" 2>/dev/null)" ]; then
     nested="$(find "${dir}" -mindepth 2 -path "${dir}/.git" -prune -o -name .git -type f -print -quit)"
-    [ -z "${nested}" ] || fail "a submodule's directory is still in the working tree (${nested})"
+    [ -z "${nested}" ] || fail "a submodule is checked out (${nested}); run 'git submodule deinit --all' first"
 fi
 [ -z "$(git -C "${dir}" config --get core.worktree || true)" ] || fail "core.worktree is set"
 worktree_name="${branch//\//-}"
