@@ -444,3 +444,5 @@ vignettes/*.pdf
 # Temporary files created by R markdown
 *.utf8.md
 *.knit.md
+# Claude Code's per-checkout settings
+**/.claude/settings.local.json

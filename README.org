@@ -3002,6 +3002,18 @@ vignettes/*.pdf
 ,*.knit.md
 #+end_src
 
+***** Claude Code
+
+Claude Code keeps the permissions that I grant in one checkout in
+=.claude/settings.local.json=, which is not meant to be committed. The
+shared =.claude/settings.json= of a project is not ignored.
+
+#+begin_src gitignore
+
+# Claude Code's per-checkout settings
+**/.claude/settings.local.json
+#+end_src
+
 ***** Symlink into place
 
 Finally, the =gitignore_global= file needs to be symlinked into the
