@@ -113,5 +113,8 @@ mas "UTC Time", id: 1538245904
 mas "Xcode", id: 497799835
 cask "font-monaspace"
 cask "font-monaspace-nf"
+cask "font-symbols-only-nerd-font"
+cask "font-eb-garamond"
+cask "font-italianno"
 brew "dockutil"
 brew "shellcheck"

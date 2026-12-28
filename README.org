@@ -6463,15 +6463,170 @@ mas "Xcode", id: 497799835
 
 * Fonts
 
+Every font that I want is a Homebrew cask, so that =~/Library/Fonts= holds
+nothing that was put there by hand, with the one exception at the end. A
+font cask installs into =~/Library/Fonts= and refuses to overwrite a file
+that it does not own, so a family that was installed by hand has to be
+deleted there before its cask is installed.
+
 ** Monaspace
 :PROPERTIES:
 :header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
 :END:
 
+The font of my terminals and of Emacs; the =NF= variant has the Nerd Font
+symbols that my prompt uses.
+
 #+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
 cask "font-monaspace"
 cask "font-monaspace-nf"
 #+end_src
+
+** Icons in Emacs
+
+Doom's icons come from the =nerd-icons= package, which looks for the
+family =Symbols Nerd Font Mono=. The cask replaces running =M-x
+nerd-icons-install-fonts= by hand (that command writes =NFM.ttf=, which is
+the same font). The fonts of the older =all-the-icons= package are not
+needed any more.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "font-symbols-only-nerd-font"
+#+end_src
+
+** Fonts that my documents load by name
+
+My LaTeX and Typst documents (the CV and cover letters, the
+dissertation, talks) and my website load these from the system with
+=fontspec= or by family name.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+cask "font-eb-garamond"
+cask "font-italianno"
+#+end_src
+
+Other fonts that the documents name (Linux Libertine O, Raleway, Fira
+Sans, Doulos SIL, Libertinus Serif, Noto Serif KR) are not installed for
+the system: they come with TeX Live.
+
+** Fonts without a usable cask
+
+Two families are downloaded by =scripts/fonts=, from the list in the file
+=fonts=. Each line of the list has a SHA-256 checksum, the name of the
+file in =~/Library/Fonts= and the address it is downloaded from:
+
+- OpenSansEmoji, for emoji in LaTeX documents. It has no cask. It comes
+  from [[https://github.com/MorbZ/OpenSansEmoji][=MorbZ/OpenSansEmoji=]] on GitHub, at a fixed commit.
+- Inconsolata, as eight static files. The =font-inconsolata= cask installs
+  one variable font instead, and with that neither XeLaTeX nor LuaLaTeX
+  finds a bold for =\setmonofont{Inconsolata}=, which my CV and
+  dissertation use. The static files are the ones in the family download
+  of [[https://fonts.google.com/specimen/Inconsolata][Google Fonts]], fetched one by one from the addresses that its
+  download page uses. Those addresses contain a version (=v37=), so a
+  newer release does not change what is installed. To move to a newer
+  release, take the addresses from
+  =https://fonts.google.com/download/list?family=Inconsolata= and put the
+  new checksums in the list.
+
+#+begin_src text :eval no :exports code :tangle fonts :padline no
+# sha256  file in ~/Library/Fonts  where it is downloaded from
+#
+# OpenSansEmoji, at a fixed commit of https://github.com/MorbZ/OpenSansEmoji
+5dad832a1c2c6d5f026e3a46519fdd7a2baf75830b318ae19aa85a8296ccbdd3 OpenSansEmoji.otf https://raw.githubusercontent.com/MorbZ/OpenSansEmoji/e76f1200b1892f1e154fe844671ac391ed433f9f/OpenSansEmoji.otf
+#
+# Inconsolata 3.001, the static files of normal width from Google Fonts
+# (https://fonts.google.com/specimen/Inconsolata, "Get font")
+3c1c36ce5fa0698a967bc52c745e40de5cac908e725649e6e40f061266addcc8 Inconsolata-ExtraLight.ttf https://fonts.gstatic.com/s/inconsolata/v37/QldgNThLqRwH-OJ1UHjlKENVzkWGVkL3GZQmAwLYxYWI2qfdm7LppwU8aRr8lleY2co.ttf
+057e66bfda76e34b2b3a3d1b9b9b5b735f56911f238fb87e1d4e4400005aae3a Inconsolata-Light.ttf https://fonts.gstatic.com/s/inconsolata/v37/QldgNThLqRwH-OJ1UHjlKENVzkWGVkL3GZQmAwLYxYWI2qfdm7Lpp9s8aRr8lleY2co.ttf
+e0267abf9d734e2b9f766f8cb7a496b552c57cdfeacfa0efdc5bfd21940ae145 Inconsolata-Regular.ttf https://fonts.gstatic.com/s/inconsolata/v37/QldgNThLqRwH-OJ1UHjlKENVzkWGVkL3GZQmAwLYxYWI2qfdm7Lpp4U8aRr8lleY2co.ttf
+a5194e98abf36cdec8eb28ed64e81a9c8556ca4819cf6a37ea281a9c9e5932d7 Inconsolata-Medium.ttf https://fonts.gstatic.com/s/inconsolata/v37/QldgNThLqRwH-OJ1UHjlKENVzkWGVkL3GZQmAwLYxYWI2qfdm7Lpp7c8aRr8lleY2co.ttf
+cca693f0fe1b0a1f5229d12b864e5cefa7bd707eeb50785fb8c75cbeed91e9a5 Inconsolata-SemiBold.ttf https://fonts.gstatic.com/s/inconsolata/v37/QldgNThLqRwH-OJ1UHjlKENVzkWGVkL3GZQmAwLYxYWI2qfdm7Lpp1s7aRr8lleY2co.ttf
+bc133a205c09ca6be9ad2b8d32a4d94bc08deb01a4da62ac27a31843e08daffd Inconsolata-Bold.ttf https://fonts.gstatic.com/s/inconsolata/v37/QldgNThLqRwH-OJ1UHjlKENVzkWGVkL3GZQmAwLYxYWI2qfdm7Lpp2I7aRr8lleY2co.ttf
+b702a5613c1e7f5aa173d1bcf1aca43f3d513fc676de83f9763a91dfde3b125f Inconsolata-ExtraBold.ttf https://fonts.gstatic.com/s/inconsolata/v37/QldgNThLqRwH-OJ1UHjlKENVzkWGVkL3GZQmAwLYxYWI2qfdm7LppwU7aRr8lleY2co.ttf
+75d536cb520f569784aeb75eb724928e3d046af20d303e584b7b0b672dd662dd Inconsolata-Black.ttf https://fonts.gstatic.com/s/inconsolata/v37/QldgNThLqRwH-OJ1UHjlKENVzkWGVkL3GZQmAwLYxYWI2qfdm7Lppyw7aRr8lleY2co.ttf
+#+end_src
+
+=scripts/fonts apply= downloads each file that is missing and installs it
+only if its checksum is right. It never overwrites a file: a file that
+is there with other contents is reported, and has to be moved away by
+hand. =scripts/fonts check= reports the files that are missing or
+different.
+
+#+begin_src sh :eval no :exports code :tangle scripts/fonts :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
+set -o errexit
+set -o nounset
+set -o pipefail
+
+mode="${1:-apply}"
+case "${mode}" in
+    apply | check) ;;
+    ,*)
+        echo "Usage: $0 [apply|check]" >&2
+        exit 2
+        ;;
+esac
+
+checkout="$(cd "$(dirname "$0")/.." && pwd)"
+dest="${HOME}/Library/Fonts"
+status=0
+
+checksum() {
+    shasum -a 256 "$1" | awk '{print $1}'
+}
+
+while read -r want name url; do
+    case "${want}" in '' | '#'*) continue ;; esac
+    file="${dest}/${name}"
+    if [ -f "${file}" ]; then
+        [ "$(checksum "${file}")" = "${want}" ] && continue
+        if [ "${mode}" = check ]; then
+            echo "DRIFT: ${file} is not the file in the list (move it away and run scripts/fonts apply)"
+        else
+            echo "ERROR: ${file} exists and is not the file in the list; move it away and run this again"
+        fi
+        status=1
+        continue
+    fi
+    if [ "${mode}" = check ]; then
+        echo "DRIFT: ${file} is not installed (run scripts/fonts apply)"
+        status=1
+        continue
+    fi
+    echo "Downloading ${name} ..."
+    tmp="$(mktemp)"
+    if ! curl --fail --silent --show-error --location --output "${tmp}" "${url}"; then
+        echo "ERROR: could not download ${url}"
+        rm -f "${tmp}"
+        status=1
+        continue
+    fi
+    if [ "$(checksum "${tmp}")" != "${want}" ]; then
+        echo "ERROR: ${url} does not have the checksum in the list; not installed"
+        rm -f "${tmp}"
+        status=1
+        continue
+    fi
+    mkdir -p "${dest}"
+    install -m 644 "${tmp}" "${file}"
+    rm -f "${tmp}"
+done <"${checkout}/fonts"
+
+exit "${status}"
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+"${HOME}/conf/main/scripts/fonts" apply \
+    || echo "WARNING: some fonts were not installed; fix that and run scripts/fonts apply."
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+run_check "${repo}/scripts/fonts" check
+#+end_src
+
+** Fonts installed by hand
+
+Adobe Garamond Pro (six files) is copied into =~/Library/Fonts= by hand on
+a new machine.
 
 * macOS settings
 

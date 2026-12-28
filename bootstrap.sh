@@ -203,6 +203,8 @@ if [ -z "$(find "${thaw_profiles}" -name '*.json' -print -quit)" ]; then
         cp ~/conf/main/thaw/Profiles/*.json "${thaw_profiles}/"
     fi
 fi
+"${HOME}/conf/main/scripts/fonts" apply \
+    || echo "WARNING: some fonts were not installed; fix that and run scripts/fonts apply."
 "${HOME}/conf/main/scripts/macos"
 mkdir -p ~/Library/KeyBindings
 if ! cmp -s ~/conf/main/keybindings/DefaultKeyBinding.dict ~/Library/KeyBindings/DefaultKeyBinding.dict \

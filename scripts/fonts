@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -o errexit
+set -o nounset
+set -o pipefail
+
+mode="${1:-apply}"
+case "${mode}" in
+    apply | check) ;;
+    *)
+        echo "Usage: $0 [apply|check]" >&2
+        exit 2
+        ;;
+esac
+
+checkout="$(cd "$(dirname "$0")/.." && pwd)"
+dest="${HOME}/Library/Fonts"
+status=0
+
+checksum() {
+    shasum -a 256 "$1" | awk '{print $1}'
+}
+
+while read -r want name url; do
+    case "${want}" in '' | '#'*) continue ;; esac
+    file="${dest}/${name}"
+    if [ -f "${file}" ]; then
+        [ "$(checksum "${file}")" = "${want}" ] && continue
+        if [ "${mode}" = check ]; then
+            echo "DRIFT: ${file} is not the file in the list (move it away and run scripts/fonts apply)"
+        else
+            echo "ERROR: ${file} exists and is not the file in the list; move it away and run this again"
+        fi
+        status=1
+        continue
+    fi
+    if [ "${mode}" = check ]; then
+        echo "DRIFT: ${file} is not installed (run scripts/fonts apply)"
+        status=1
+        continue
+    fi
+    echo "Downloading ${name} ..."
+    tmp="$(mktemp)"
+    if ! curl --fail --silent --show-error --location --output "${tmp}" "${url}"; then
+        echo "ERROR: could not download ${url}"
+        rm -f "${tmp}"
+        status=1
+        continue
+    fi
+    if [ "$(checksum "${tmp}")" != "${want}" ]; then
+        echo "ERROR: ${url} does not have the checksum in the list; not installed"
+        rm -f "${tmp}"
+        status=1
+        continue
+    fi
+    mkdir -p "${dest}"
+    install -m 644 "${tmp}" "${file}"
+    rm -f "${tmp}"
+done <"${checkout}/fonts"
+
+exit "${status}"

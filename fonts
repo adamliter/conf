@@ -1,0 +1,15 @@
+# sha256  file in ~/Library/Fonts  where it is downloaded from
+#
+# OpenSansEmoji, at a fixed commit of https://github.com/MorbZ/OpenSansEmoji
+5dad832a1c2c6d5f026e3a46519fdd7a2baf75830b318ae19aa85a8296ccbdd3 OpenSansEmoji.otf https://raw.githubusercontent.com/MorbZ/OpenSansEmoji/e76f1200b1892f1e154fe844671ac391ed433f9f/OpenSansEmoji.otf
+#
+# Inconsolata 3.001, the static files of normal width from Google Fonts
+# (https://fonts.google.com/specimen/Inconsolata, "Get font")
+3c1c36ce5fa0698a967bc52c745e40de5cac908e725649e6e40f061266addcc8 Inconsolata-ExtraLight.ttf https://fonts.gstatic.com/s/inconsolata/v37/QldgNThLqRwH-OJ1UHjlKENVzkWGVkL3GZQmAwLYxYWI2qfdm7LppwU8aRr8lleY2co.ttf
+057e66bfda76e34b2b3a3d1b9b9b5b735f56911f238fb87e1d4e4400005aae3a Inconsolata-Light.ttf https://fonts.gstatic.com/s/inconsolata/v37/QldgNThLqRwH-OJ1UHjlKENVzkWGVkL3GZQmAwLYxYWI2qfdm7Lpp9s8aRr8lleY2co.ttf
+e0267abf9d734e2b9f766f8cb7a496b552c57cdfeacfa0efdc5bfd21940ae145 Inconsolata-Regular.ttf https://fonts.gstatic.com/s/inconsolata/v37/QldgNThLqRwH-OJ1UHjlKENVzkWGVkL3GZQmAwLYxYWI2qfdm7Lpp4U8aRr8lleY2co.ttf
+a5194e98abf36cdec8eb28ed64e81a9c8556ca4819cf6a37ea281a9c9e5932d7 Inconsolata-Medium.ttf https://fonts.gstatic.com/s/inconsolata/v37/QldgNThLqRwH-OJ1UHjlKENVzkWGVkL3GZQmAwLYxYWI2qfdm7Lpp7c8aRr8lleY2co.ttf
+cca693f0fe1b0a1f5229d12b864e5cefa7bd707eeb50785fb8c75cbeed91e9a5 Inconsolata-SemiBold.ttf https://fonts.gstatic.com/s/inconsolata/v37/QldgNThLqRwH-OJ1UHjlKENVzkWGVkL3GZQmAwLYxYWI2qfdm7Lpp1s7aRr8lleY2co.ttf
+bc133a205c09ca6be9ad2b8d32a4d94bc08deb01a4da62ac27a31843e08daffd Inconsolata-Bold.ttf https://fonts.gstatic.com/s/inconsolata/v37/QldgNThLqRwH-OJ1UHjlKENVzkWGVkL3GZQmAwLYxYWI2qfdm7Lpp2I7aRr8lleY2co.ttf
+b702a5613c1e7f5aa173d1bcf1aca43f3d513fc676de83f9763a91dfde3b125f Inconsolata-ExtraBold.ttf https://fonts.gstatic.com/s/inconsolata/v37/QldgNThLqRwH-OJ1UHjlKENVzkWGVkL3GZQmAwLYxYWI2qfdm7LppwU7aRr8lleY2co.ttf
+75d536cb520f569784aeb75eb724928e3d046af20d303e584b7b0b672dd662dd Inconsolata-Black.ttf https://fonts.gstatic.com/s/inconsolata/v37/QldgNThLqRwH-OJ1UHjlKENVzkWGVkL3GZQmAwLYxYWI2qfdm7Lppyw7aRr8lleY2co.ttf

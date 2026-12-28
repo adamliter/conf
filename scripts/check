@@ -113,6 +113,7 @@ for profile in "${HOME}/Library/Application Support/Thaw/Profiles"/*.json; do
     [ ! -e "${profile}" ] || [ -e "${repo}/thaw/Profiles/$(basename "${profile}")" ] \
         || warn "Thaw's $(basename "${profile}") is not in thaw/Profiles (see the Thaw section of README.org)"
 done
+run_check "${repo}/scripts/fonts" check
 run_check "${repo}/scripts/macos" check
 if [ -L "${HOME}/Library/KeyBindings/DefaultKeyBinding.dict" ]; then
     drift "${HOME}/Library/KeyBindings/DefaultKeyBinding.dict is a symlink, which sandboxed applications cannot read (run bootstrap.sh apply)"
