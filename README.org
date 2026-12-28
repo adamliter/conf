@@ -3169,14 +3169,7 @@ brew "opencode"
 
 #+begin_src json
 {
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "hf-mcp-server": {
-      "type": "local",
-      "command": ["npx", "-y", "@llmindset/hf-mcp-server"],
-      "enabled": true
-    }
-  }
+  "$schema": "https://opencode.ai/config.json"
 }
 #+end_src
 
