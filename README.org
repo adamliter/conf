@@ -3919,6 +3919,46 @@ The standalone Tailwind CSS command line tool. I use it to build
 brew "tailwindcss"
 #+end_src
 
+** terminfo
+
+A terminal Emacs frame opened with =emacsclient= gets 256 colors, also
+when the terminal has =COLORTERM=truecolor= set, because the frame belongs
+to the Emacs server, which does not see that variable. With
+=TERM=xterm-emacs= it gets all 16,777,216, and the Doom theme looks as it
+does in the graphical frame. So =git= (=core.editor=), =bin/ec= and the =tmux=
+bindings for Emacs set =TERM=xterm-emacs= for that one command.
+=xterm-emacs= is not a terminal definition that macOS has; it is the one
+from the [[https://www.gnu.org/software/emacs/manual/html_node/efaq/Colors-on-a-TTY.html][Emacs FAQ]], =xterm-256color= with the two capabilities for 24-bit
+color added, and it has to be compiled into =~/.terminfo=. Without it
+those commands fail, since the terminal type is unknown.
+
+#+begin_src conf :eval no :exports code :tangle terminfo/xterm-emacs.terminfo :mkdirp yes :padline no
+xterm-emacs|xterm with 24-bit direct color mode for Emacs,
+  use=xterm-256color,
+  setb24=\E[48\:2\:\:%p1%{65536}%/%d\:%p1%{256}%/%{255}%&%d\:%p1%{255}%&%dm,
+  setf24=\E[38\:2\:\:%p1%{65536}%/%d\:%p1%{256}%/%{255}%&%d\:%p1%{255}%&%dm,
+#+end_src
+
+*** Installation
+:PROPERTIES:
+:header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+:END:
+
+It is compiled with the system's =tic=, because Emacs reads terminal
+definitions with the system's =ncurses= and not Homebrew's, and only when
+it is missing.
+
+#+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+if ! grep -q 'setf24=' <<<"$(/usr/bin/infocmp -x xterm-emacs 2>/dev/null)"; then
+    /usr/bin/tic -x -o "${HOME}/.terminfo" ~/conf/terminfo/xterm-emacs.terminfo
+fi
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+grep -q 'setf24=' <<<"$(/usr/bin/infocmp -x xterm-emacs 2>/dev/null)" \
+    || drift "the xterm-emacs terminal definition is not installed (run bootstrap.sh apply)"
+#+end_src
+
 ** tinymist
 
 *** Installation

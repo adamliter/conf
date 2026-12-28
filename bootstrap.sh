@@ -167,6 +167,9 @@ fi
 chmod 600 ~/.config/opencode/cli.json
 defaults write org.gpgtools.common UseKeychain NO
 defaults write org.gpgtools.common DisableKeychain -bool yes
+if ! grep -q 'setf24=' <<<"$(/usr/bin/infocmp -x xterm-emacs 2>/dev/null)"; then
+    /usr/bin/tic -x -o "${HOME}/.terminfo" ~/conf/terminfo/xterm-emacs.terminfo
+fi
 mise install go
 eval "$(mise env)"
 mise install node
