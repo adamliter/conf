@@ -1490,6 +1490,22 @@ bash/profile -> .profile
 #+end_src
 
 
+** ccusage
+
+[[https://github.com/ccusage/ccusage][=ccusage=]] reports Claude Code token use and cost from the local
+transcripts in =~/.claude/projects=. It reads files only: no hooks, no
+network, no changes to settings. I use it to measure before and after
+any context change (for example, =ccusage daily= or =ccusage session=).
+
+*** Installation
+:PROPERTIES:
+:header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+:END:
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "ccusage"
+#+end_src
+
 ** claude
 
 *** Installation
