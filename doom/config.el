@@ -233,3 +233,16 @@ Return the list of grammars that are still missing."
     (message "Tree-sitter grammars installed: %s; failed or without a recipe: %s"
              (or (reverse installed) "none") (or (reverse failed) "none"))
     (nreverse failed)))
+
+;; The ess module installs poly-markdown (for R Markdown), and that package
+;; registers itself for every .md file. Its host mode is the regex-based
+;; `markdown-mode', so plain Markdown files never reached `markdown-ts-mode',
+;; and large ones were slow. Remove that entry, now and again when the package
+;; loads (it adds the entry a second time then). R Markdown files have their
+;; own entry (`poly-markdown+r-mode') and are not affected.
+(defun adamliter/markdown-without-polymode ()
+  "Remove `poly-markdown-mode' from `auto-mode-alist'."
+  (setq auto-mode-alist (rassq-delete-all 'poly-markdown-mode auto-mode-alist)))
+(adamliter/markdown-without-polymode)
+(with-eval-after-load 'poly-markdown
+  (adamliter/markdown-without-polymode))
