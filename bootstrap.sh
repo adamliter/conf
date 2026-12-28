@@ -167,6 +167,7 @@ mise install node
 eval "$(mise env)"
 "${HOME}/conf/scripts/tools" apply \
     || echo "WARNING: some pinned tools were not installed; fix them and run bootstrap.sh apply again."
+"${HOME}/conf/scripts/macos"
 mkdir -p ~/Library/KeyBindings
 if ! cmp -s ~/conf/keybindings/DefaultKeyBinding.dict ~/Library/KeyBindings/DefaultKeyBinding.dict \
     || [ -L ~/Library/KeyBindings/DefaultKeyBinding.dict ]; then

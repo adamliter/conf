@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+set -o errexit
+set -o nounset
+set -o pipefail
+
+mode="${1:-apply}"
+case "${mode}" in
+    apply | check) ;;
+    *)
+        echo "Usage: $0 [apply|check]" >&2
+        exit 2
+        ;;
+esac
+
+if [ "$(uname)" != Darwin ]; then
+    exit 0
+fi
+
+status=0
+changed=0
+
+drift() {
+    echo "DRIFT: $*"
+    status=1
+}
+
+# pref <user|host> <domain> <key> <bool|int|string> <value>
+pref() {
+    local scope=$1 domain=$2 key=$3 type=$4 want=$5 current expect flags=()
+    [ "${scope}" = host ] && flags=(-currentHost)
+    expect="${want}"
+    if [ "${type}" = bool ]; then
+        if [ "${want}" = true ]; then expect=1; else expect=0; fi
+    fi
+    current="$(defaults ${flags[@]+"${flags[@]}"} read "${domain}" "${key}" 2>/dev/null || true)"
+    [ "${current}" != "${expect}" ] || return 0
+    if [ "${mode}" = check ]; then
+        drift "${domain} ${key} is '${current:-unset}', expected '${expect}'"
+        return 0
+    fi
+    defaults ${flags[@]+"${flags[@]}"} write "${domain}" "${key}" "-${type}" "${want}"
+    changed=1
+}
+pref user NSGlobalDomain com.apple.swipescrolldirection bool false
+pref user NSGlobalDomain AppleICUForce24HourTime bool true
+pref user com.apple.menuextra.clock ShowSeconds bool true
+pref user com.apple.menuextra.clock ShowDayOfWeek bool true
+pref user com.apple.menuextra.clock ShowDate int 1
+pref host com.apple.controlcenter BatteryShowPercentage bool true
+pref host com.apple.controlcenter Sound int 16
+pref host com.apple.controlcenter Bluetooth int 18
+pref user com.apple.controlcenter "NSStatusItem VisibleCC Sound" bool true
+pref user com.apple.controlcenter "NSStatusItem VisibleCC Bluetooth" bool true
+pref user com.apple.finder FXPreferredViewStyle string clmv
+pref user NSGlobalDomain AppleShowAllExtensions bool true
+pref user com.apple.dock show-recents bool false
+# caps_lock_to_control <vendor-product-0>
+caps_lock_to_control() {
+    local key="com.apple.keyboard.modifiermapping.$1" current
+    local expect='( { HIDKeyboardModifierMappingDst = 30064771300; HIDKeyboardModifierMappingSrc = 30064771129; } )'
+    current="$(defaults -currentHost read NSGlobalDomain "${key}" 2>/dev/null \
+        | tr -s ' \n' '  ' | sed 's/ *$//' || true)"
+    [ "${current}" != "${expect}" ] || return 0
+    if [ "${mode}" = check ]; then
+        drift "Caps Lock is not Control for keyboard $1"
+        return 0
+    fi
+    defaults -currentHost write NSGlobalDomain "${key}" -array \
+        '<dict><key>HIDKeyboardModifierMappingDst</key><integer>30064771300</integer><key>HIDKeyboardModifierMappingSrc</key><integer>30064771129</integer></dict>'
+    changed=1
+}
+
+caps_lock_to_control 0-0-0
+caps_lock_to_control 1452-835-0
+caps_lock_to_control 1226-110-0
+caps_lock_to_control 10730-258-0
+caps_lock_to_control 10730-32779-0
+# hotkey_disabled <id> <parameter 1> <parameter 2> <parameter 3>
+hotkey_disabled() {
+    local id=$1 current
+    current="$(defaults export com.apple.symbolichotkeys - 2>/dev/null \
+        | plutil -extract "AppleSymbolicHotKeys.${id}.enabled" raw - 2>/dev/null || true)"
+    [ "${current}" != false ] || return 0
+    if [ "${mode}" = check ]; then
+        drift "keyboard shortcut ${id} is not disabled"
+        return 0
+    fi
+    defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "${id}" \
+        "<dict><key>enabled</key><false/><key>value</key><dict><key>parameters</key><array><integer>$2</integer><integer>$3</integer><integer>$4</integer></array><key>type</key><string>standard</string></dict></dict>"
+    changed=1
+}
+
+hotkey_disabled 60 32 49 262144
+hotkey_disabled 61 32 49 786432
+hotkey_disabled 164 65535 65535 0
+dock_apps=(
+    "/Applications/Spotify.app"
+    "/Applications/MailMate.app"
+    "/Applications/Fantastical.app"
+    "/Applications/Ghostty.app"
+    "/Applications/iTerm.app"
+    "/opt/homebrew/opt/emacs-plus@31/Emacs.app"
+    "/Applications/TeX/TeX Live Utility.app"
+    "/System/Applications/Messages.app"
+    "/Applications/Mattermost.app"
+    "/Applications/Slack.app"
+    "/Applications/Skim.app"
+    "/Applications/Firefox.app"
+    "/Applications/Google Chrome.app"
+    "${HOME}/Applications/Chrome Apps.localized/Google Meet.app"
+    "/Applications/Focusrite Control 2.app"
+    "/System/Applications/System Settings.app"
+)
+
+if command -v dockutil >/dev/null 2>&1; then
+    want_apps=()
+    for app in "${dock_apps[@]}"; do
+        [ ! -d "${app}" ] || want_apps+=("${app}")
+    done
+    dock_paths() {
+        dockutil --list | awk -F'\t' -v section="$1" '$3 == section { print $2 }' \
+            | sed -e 's|^file://||' -e 's|/$||' \
+            | while IFS= read -r url; do printf '%b\n' "${url//%/\\x}"; done
+    }
+    have="$(dock_paths persistentApps)"$'\n'"$(dock_paths persistentOthers)"
+    # The Dock stores the resolved path of a symlinked app (the Emacs keg).
+    want="$(for app in "${want_apps[@]}"; do realpath "${app}"; done)"$'\n'"${HOME}/Downloads"
+    if [ "${have}" != "${want}" ]; then
+        if [ "${mode}" = check ]; then
+            drift "the Dock layout differs from the one in README.org"
+        else
+            dockutil --remove all --no-restart
+            for app in "${want_apps[@]}"; do
+                dockutil --add "${app}" --no-restart
+            done
+            dockutil --add "${HOME}/Downloads" --view fan --display stack --sort dateadded --no-restart
+            changed=1
+        fi
+    fi
+else
+    drift "dockutil is not installed"
+fi
+
+if [ "${mode}" = apply ] && [ "${changed}" = 1 ]; then
+    killall Dock Finder SystemUIServer 2>/dev/null || true
+    echo "macOS settings changed; log out and back in for the keyboard settings to apply."
+fi
+exit "${status}"

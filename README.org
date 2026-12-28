@@ -2059,6 +2059,12 @@ instance of Emacs is running the server"; if the daemon wins, a second
 open =Emacs.app= from =/Applications=. =Emacs Client.app= quits as soon as it
 has made the frame, so macOS has nothing to reopen at login.
 
+The Dock pins the keg's =/opt/homebrew/opt/emacs-plus@31/Emacs.app=, the
+bundle the daemon runs from, so the daemon's running icon and the pinned
+icon are the same Dock item (pinning =/Applications/Emacs.app= or =Emacs
+Client.app= gives two icons). Clicking it only activates the daemon and
+does not open a frame; use =Emacs Client.app= for that.
+
 #+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
 "${HOME}/conf/scripts/emacs-apps" \
     || echo "WARNING: Emacs.app was not copied to /Applications; quit Emacs and run bootstrap.sh apply again."
@@ -4816,6 +4822,255 @@ mas "Xcode", id: 497799835
 #+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
 cask "font-monaspace"
 cask "font-monaspace-nf"
+#+end_src
+
+* macOS settings
+
+=scripts/macos= sets the preferences below that differ from a new Mac's
+defaults, and =scripts/macos check= reports =DRIFT= for each one that does
+not match. It changes a preference only when its value differs, so it is
+safe to run again. Nothing here needs =sudo=, so the computer name, the
+firewall, the screen lock and FileVault are left alone.
+
+To find more settings later, run =defaults read > before.txt=, change one
+setting in System Settings, run =defaults read > after.txt=, and compare
+the two (the =-currentHost= domains need a separate dump).
+
+** Installation
+:PROPERTIES:
+:header-args:sh: :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+:END:
+
+=dockutil= sets the Dock items.
+
+#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
+brew "dockutil"
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle bootstrap.sh :shebang "#!/usr/bin/env bash" :padline no
+"${HOME}/conf/scripts/macos"
+#+end_src
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+run_check "${repo}/scripts/macos" check
+#+end_src
+
+** The script
+
+The helpers first. =pref= writes one preference unless it already has the
+value (=host= preferences are the per-machine =-currentHost= ones).
+
+#+begin_src sh :eval no :exports code :tangle scripts/macos :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
+set -o errexit
+set -o nounset
+set -o pipefail
+
+mode="${1:-apply}"
+case "${mode}" in
+    apply | check) ;;
+    *)
+        echo "Usage: $0 [apply|check]" >&2
+        exit 2
+        ;;
+esac
+
+if [ "$(uname)" != Darwin ]; then
+    exit 0
+fi
+
+status=0
+changed=0
+
+drift() {
+    echo "DRIFT: $*"
+    status=1
+}
+
+# pref <user|host> <domain> <key> <bool|int|string> <value>
+pref() {
+    local scope=$1 domain=$2 key=$3 type=$4 want=$5 current expect flags=()
+    [ "${scope}" = host ] && flags=(-currentHost)
+    expect="${want}"
+    if [ "${type}" = bool ]; then
+        if [ "${want}" = true ]; then expect=1; else expect=0; fi
+    fi
+    current="$(defaults ${flags[@]+"${flags[@]}"} read "${domain}" "${key}" 2>/dev/null || true)"
+    [ "${current}" != "${expect}" ] || return 0
+    if [ "${mode}" = check ]; then
+        drift "${domain} ${key} is '${current:-unset}', expected '${expect}'"
+        return 0
+    fi
+    defaults ${flags[@]+"${flags[@]}"} write "${domain}" "${key}" "-${type}" "${want}"
+    changed=1
+}
+#+end_src
+
+** Scrolling, clock, and menu bar
+
+Natural scrolling is off. The clock uses 24 hours and shows the weekday,
+seconds, and the date, as =Thu Dec 24 15:54:41=. The battery percentage,
+the sound control, and Bluetooth are in the menu bar. The control center
+values are copied from this Mac's own settings: =Sound= and =Bluetooth= are
+the menu bar modes that System Settings wrote.
+
+#+begin_src sh :eval no :exports code :tangle scripts/macos :mkdirp yes :padline no
+pref user NSGlobalDomain com.apple.swipescrolldirection bool false
+pref user NSGlobalDomain AppleICUForce24HourTime bool true
+pref user com.apple.menuextra.clock ShowSeconds bool true
+pref user com.apple.menuextra.clock ShowDayOfWeek bool true
+pref user com.apple.menuextra.clock ShowDate int 1
+pref host com.apple.controlcenter BatteryShowPercentage bool true
+pref host com.apple.controlcenter Sound int 16
+pref host com.apple.controlcenter Bluetooth int 18
+pref user com.apple.controlcenter "NSStatusItem VisibleCC Sound" bool true
+pref user com.apple.controlcenter "NSStatusItem VisibleCC Bluetooth" bool true
+#+end_src
+
+** Finder and Dock preferences
+
+Finder opens windows in column view and shows every file extension, and
+the Dock does not show recent applications.
+
+#+begin_src sh :eval no :exports code :tangle scripts/macos :mkdirp yes :padline no
+pref user com.apple.finder FXPreferredViewStyle string clmv
+pref user NSGlobalDomain AppleShowAllExtensions bool true
+pref user com.apple.dock show-recents bool false
+#+end_src
+
+** Caps Lock as Control
+
+Caps Lock acts as Control. System Settings stores this as a modifier
+mapping per keyboard, in the =-currentHost= domain, under the name
+=vendor-product-0=. =1452-835-0= is the built-in keyboard (Apple's vendor
+number is 1452), and the other three are external keyboards that were
+present when I set it. =0-0-0= is an entry that System Settings wrote on
+another Mac of mine and that other people's scripts use for every
+keyboard; I have not confirmed that it applies to a keyboard without an
+entry of its own, so it is set as well and not relied on. A keyboard
+that gets its own entry later (System Settings does this when its Caps
+Lock option is changed for that keyboard) needs the same mapping added
+below. The HID usage values are Caps Lock (=0x700000039=) and Control
+(=0x7000000E4=). Log out and back in after the first run for it to take
+effect.
+
+#+begin_src sh :eval no :exports code :tangle scripts/macos :mkdirp yes :padline no
+# caps_lock_to_control <vendor-product-0>
+caps_lock_to_control() {
+    local key="com.apple.keyboard.modifiermapping.$1" current
+    local expect='( { HIDKeyboardModifierMappingDst = 30064771300; HIDKeyboardModifierMappingSrc = 30064771129; } )'
+    current="$(defaults -currentHost read NSGlobalDomain "${key}" 2>/dev/null \
+        | tr -s ' \n' '  ' | sed 's/ *$//' || true)"
+    [ "${current}" != "${expect}" ] || return 0
+    if [ "${mode}" = check ]; then
+        drift "Caps Lock is not Control for keyboard $1"
+        return 0
+    fi
+    defaults -currentHost write NSGlobalDomain "${key}" -array \
+        '<dict><key>HIDKeyboardModifierMappingDst</key><integer>30064771300</integer><key>HIDKeyboardModifierMappingSrc</key><integer>30064771129</integer></dict>'
+    changed=1
+}
+
+caps_lock_to_control 0-0-0
+caps_lock_to_control 1452-835-0
+caps_lock_to_control 1226-110-0
+caps_lock_to_control 10730-258-0
+caps_lock_to_control 10730-32779-0
+#+end_src
+
+** Keyboard shortcuts
+
+The two shortcuts for switching input sources (=Ctrl+Space= and
+=Ctrl+Option+Space=) are off, so Emacs can use =Ctrl+Space= to set the mark.
+Shortcut 164 is also off; I could not tell what it is. The other
+disabled entries in the shortcuts file (15 to 26, accessibility zoom and
+contrast) are most likely the defaults, so they are not tracked.
+
+#+begin_src sh :eval no :exports code :tangle scripts/macos :mkdirp yes :padline no
+# hotkey_disabled <id> <parameter 1> <parameter 2> <parameter 3>
+hotkey_disabled() {
+    local id=$1 current
+    current="$(defaults export com.apple.symbolichotkeys - 2>/dev/null \
+        | plutil -extract "AppleSymbolicHotKeys.${id}.enabled" raw - 2>/dev/null || true)"
+    [ "${current}" != false ] || return 0
+    if [ "${mode}" = check ]; then
+        drift "keyboard shortcut ${id} is not disabled"
+        return 0
+    fi
+    defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "${id}" \
+        "<dict><key>enabled</key><false/><key>value</key><dict><key>parameters</key><array><integer>$2</integer><integer>$3</integer><integer>$4</integer></array><key>type</key><string>standard</string></dict></dict>"
+    changed=1
+}
+
+hotkey_disabled 60 32 49 262144
+hotkey_disabled 61 32 49 786432
+hotkey_disabled 164 65535 65535 0
+#+end_src
+
+** Dock layout
+
+The Dock lists these applications in this order, followed by =~/Downloads=
+(a stack that fans out, sorted by date added). An application that is
+not installed is left out, so the layout works on a machine that lacks
+some of them (the Google Meet Chrome app, for example, or TeX Live
+Utility before TeX Live is installed). The Emacs entry is the keg's
+=Emacs.app=, so that it merges with the running daemon's icon (see
+/emacs-plus/). When the current layout differs, the script removes every
+Dock item and adds these again.
+
+#+begin_src sh :eval no :exports code :tangle scripts/macos :mkdirp yes :padline no
+dock_apps=(
+    "/Applications/Spotify.app"
+    "/Applications/MailMate.app"
+    "/Applications/Fantastical.app"
+    "/Applications/Ghostty.app"
+    "/Applications/iTerm.app"
+    "/opt/homebrew/opt/emacs-plus@31/Emacs.app"
+    "/Applications/TeX/TeX Live Utility.app"
+    "/System/Applications/Messages.app"
+    "/Applications/Mattermost.app"
+    "/Applications/Slack.app"
+    "/Applications/Skim.app"
+    "/Applications/Firefox.app"
+    "/Applications/Google Chrome.app"
+    "${HOME}/Applications/Chrome Apps.localized/Google Meet.app"
+    "/Applications/Focusrite Control 2.app"
+    "/System/Applications/System Settings.app"
+)
+
+if command -v dockutil >/dev/null 2>&1; then
+    want_apps=()
+    for app in "${dock_apps[@]}"; do
+        [ ! -d "${app}" ] || want_apps+=("${app}")
+    done
+    dock_paths() {
+        dockutil --list | awk -F'\t' -v section="$1" '$3 == section { print $2 }' \
+            | sed -e 's|^file://||' -e 's|/$||' \
+            | while IFS= read -r url; do printf '%b\n' "${url//%/\\x}"; done
+    }
+    have="$(dock_paths persistentApps)"$'\n'"$(dock_paths persistentOthers)"
+    # The Dock stores the resolved path of a symlinked app (the Emacs keg).
+    want="$(for app in "${want_apps[@]}"; do realpath "${app}"; done)"$'\n'"${HOME}/Downloads"
+    if [ "${have}" != "${want}" ]; then
+        if [ "${mode}" = check ]; then
+            drift "the Dock layout differs from the one in README.org"
+        else
+            dockutil --remove all --no-restart
+            for app in "${want_apps[@]}"; do
+                dockutil --add "${app}" --no-restart
+            done
+            dockutil --add "${HOME}/Downloads" --view fan --display stack --sort dateadded --no-restart
+            changed=1
+        fi
+    fi
+else
+    drift "dockutil is not installed"
+fi
+
+if [ "${mode}" = apply ] && [ "${changed}" = 1 ]; then
+    killall Dock Finder SystemUIServer 2>/dev/null || true
+    echo "macOS settings changed; log out and back in for the keyboard settings to apply."
+fi
+exit "${status}"
 #+end_src
 
 * macOS Keybindings
