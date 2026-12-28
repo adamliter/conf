@@ -4834,6 +4834,15 @@ for profile in "${HOME}/Library/Application Support/Thaw/Profiles"/*.json; do
 done
 #+end_src
 
+The space between menu bar items is in the profile too, as an offset
+from the 16 points that macOS uses, for each display. It is -10 on the
+laptop's display and on both monitors, which is what Bartender's "reduce
+spacing" gave. Thaw writes the result to the system setting
+(=NSStatusItemSpacing=) for the display that has the menu bar, so that
+setting is not tracked by itself; the same offset everywhere also means
+that Thaw has no reason to restart the menu bar applications when a
+display is plugged in or taken away.
+
 The hiding method and the replacements for Apple's own items are not in
 the profile but in Thaw's preferences, so =scripts/macos= sets them (see
 /Application settings/).

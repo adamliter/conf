@@ -481,7 +481,7 @@
     }
   },
   "confirmSpacingRelaunch" : true,
-  "createdAt" : "2026-12-28T03:53:28Z",
+  "createdAt" : "2026-12-28T04:09:49Z",
   "displayConfigurations" : {
     "37D8832A-2D66-02CA-B9F7-8F30A301B230" : {
       "alwaysShowHiddenItems" : false,
@@ -500,7 +500,7 @@
       "gridColumns" : 4,
       "iceBarLayout" : 0,
       "iceBarLocation" : 0,
-      "itemSpacingOffset" : 0,
+      "itemSpacingOffset" : -10,
       "thawBarItemScale" : 1,
       "thawBarItemSpacing" : 0,
       "thawBarTrimsItemMargins" : false,
@@ -512,7 +512,7 @@
       "gridColumns" : 4,
       "iceBarLayout" : 0,
       "iceBarLocation" : 0,
-      "itemSpacingOffset" : 0,
+      "itemSpacingOffset" : -10,
       "thawBarItemScale" : 1,
       "thawBarItemSpacing" : 0,
       "thawBarTrimsItemMargins" : false,
@@ -577,7 +577,7 @@
   "hotkeys" : {
 
   },
-  "id" : "CED4695E-C163-493A-BA53-25F3C79EB6D5",
+  "id" : "47132097-FB38-42A9-8C56-A4174D958BC5",
   "menuBarLayout" : {
     "customNames" : {
 
@@ -673,7 +673,7 @@
       ]
     }
   },
-  "modifiedAt" : "2026-12-28T03:53:28Z",
+  "modifiedAt" : "2026-12-28T04:09:49Z",
   "name" : "default",
   "spacingApplyMode" : "relaunchApps",
   "storesAlwaysHiddenSection" : true,
