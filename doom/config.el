@@ -202,6 +202,28 @@ hundredths of a second."
   (setq emojify-inhibit-major-modes
         (append emojify-inhibit-major-modes '(rustic-mode vterm-mode magit-mode))))
 
+;; Debugging Python with dape (SPC d d, then "debugpy" or "debugpy-module").
+;; dape's own configurations run "python -m debugpy.adapter", which needs
+;; debugpy in every project's environment and the right "python" on Emacs's
+;; PATH.  Here the adapter is the one installed as a uv tool, and it is told
+;; which Python runs the program: the project's .venv if there is one.
+(defun adamliter/dape-python ()
+  "Return the Python that runs the program being debugged."
+  (let ((venv (expand-file-name ".venv/bin/python" (dape-cwd))))
+    (if (file-executable-p venv)
+        venv
+      (or (executable-find "python3") "python3"))))
+
+(with-eval-after-load 'dape
+  (dolist (name '(debugpy debugpy-module))
+    (let ((config (copy-tree (alist-get name dape-configs))))
+      (setq config (plist-put config 'ensure 'dape-ensure-command))
+      (setq config (plist-put config 'command "debugpy-adapter"))
+      (setq config (plist-put config 'command-args
+                              '("--host" "127.0.0.1" "--port" :autoport)))
+      (setq config (plist-put config :python 'adamliter/dape-python))
+      (setf (alist-get name dape-configs) config))))
+
 ;; The mouse in terminal frames (ec): clicking moves point and picks windows,
 ;; and the wheel scrolls.  Doom's tty module leaves this to Emacs from version
 ;; 31 on, and Emacs does not turn it on with TERM=xterm-emacs.

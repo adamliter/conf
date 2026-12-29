@@ -1029,8 +1029,8 @@ Not set up on purpose, so =doom doctor= reports them as warnings: the =java=
 and =kotlin= modules are enabled, but there is no JDK and no Kotlin
 language server or =ktlint= on this machine, so only their syntax
 highlighting works; =ess= has no R language server (R is not installed by
-this repository yet); debug adapters (=dap-mode= downloads them unpinned
-on first use); =pipenv=, =nosetests= and =pytest= (=uv= and each project's own
+this repository yet); debug adapters other than Python's (see
+[[*Debugging][Debugging]]); =pipenv=, =nosetests= and =pytest= (=uv= and each project's own
 environment cover them); global =stylelint= and =js-beautify=; =zig=; and the
 Symbola font.
 
@@ -4797,6 +4797,29 @@ brew "uv"
 **** Configuration
 
 Nothing at the moment.
+
+*** Debugging
+
+Doom's =debugger= module uses [[https://github.com/svaante/dape][=dape=]], which talks to a debug adapter; for
+Python that is [[https://github.com/microsoft/debugpy][=debugpy=]]. =dape='s own Python configurations run =python -m
+debugpy.adapter=, so they need =debugpy= in every project's environment and
+the right =python= on Emacs's =PATH=. I install the adapter once, as a =uv=
+tool, and =doom/config.el= changes the two configurations (=debugpy= and
+=debugpy-module=) to start =debugpy-adapter= and to tell it which Python
+runs the program: the project's =.venv/bin/python= if there is one, and
+=python3= otherwise. A project needs nothing for this.
+
+To use it: =SPC d d=, choose =debugpy= (the file in the buffer) or
+=debugpy-module=, and =RET=. =SPC d b= sets or removes a breakpoint on a line,
+and the other commands are under =SPC d= too.
+
+=debugpy= is pinned like the other tools; 1.8.22 was the newest release
+that was at least two weeks old on 2026-12-28 (1.8.23, published on
+2026-12-18, was too recent).
+
+#+begin_src text :eval no :exports code :tangle tools :padline no
+debugpy :: 1.8.22 :: uv tool list | awk '$1=="debugpy" {sub(/^v/, "", $2); print $2}' :: uv tool install --exclude-newer 2026-12-14 debugpy==1.8.22
+#+end_src
 
 ** Rust
 
