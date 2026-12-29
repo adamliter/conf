@@ -6975,21 +6975,29 @@ pref user com.googlecode.iterm2 PromptOnQuit bool false
 pref user com.googlecode.iterm2 TripleClickSelectsFullWrappedLines bool false
 pref user com.googlecode.iterm2 StatusBarPosition int 1
 pref user com.googlecode.iterm2 TabStyleWithAutomaticOption int 5
-# The global key mappings: only Shift+Return, which sends a newline.
-iterm2_global_keys() {
-    local want='{"0xd-0x20000-0x24-0x1":{"Keycode":13,"Version":1,"Action":12,"Text":"\\n","Modifiers":131072}}'
-    [ "$(defaults export com.googlecode.iterm2 - 2>/dev/null \
-        | plutil -extract GlobalKeyMap json -o - - 2>/dev/null || true)" != "${want}" ] || return 0
+# pref_json <domain> <key> <JSON> <arguments of defaults write>...: a
+# preference that is a list or a dictionary. It is compared as JSON, with
+# sorted keys, and written with the arguments given.
+pref_json() {
+    local domain=$1 key=$2 want=$3 current
+    shift 3
+    current="$(defaults export "${domain}" - 2>/dev/null \
+        | plutil -extract "${key}" json -o - - 2>/dev/null | jq -cS . 2>/dev/null || true)"
+    [ "${current}" != "$(jq -cS . <<<"${want}")" ] || return 0
     if [ "${mode}" = check ]; then
-        drift "com.googlecode.iterm2 GlobalKeyMap is not only Shift+Return"
-    elif pgrep -xq iTerm2; then
-        echo "WARNING: iTerm2 is running, so com.googlecode.iterm2 GlobalKeyMap was not set; quit it and run this again."
+        drift "${domain} ${key} is not the tracked value"
+    elif [ -n "${app}" ] && pgrep -xq "${app}"; then
+        echo "WARNING: ${app} is running, so ${domain} ${key} was not set; quit it and run this again."
     else
-        defaults write com.googlecode.iterm2 GlobalKeyMap -dict "0xd-0x20000-0x24-0x1" \
-            '<dict><key>Keycode</key><integer>13</integer><key>Version</key><integer>1</integer><key>Action</key><integer>12</integer><key>Text</key><string>&#10;</string><key>Modifiers</key><integer>131072</integer></dict>'
+        defaults write "${domain}" "${key}" "$@"
     fi
 }
-iterm2_global_keys
+# The global key mappings: only Shift+Return, which sends a newline. The
+# text is a backslash and an n, which iTerm2 turns into the newline.
+pref_json com.googlecode.iterm2 GlobalKeyMap \
+    '{"0xd-0x20000-0x24-0x1":{"Keycode":13,"Version":1,"Action":12,"Text":"\\n","Modifiers":131072}}' \
+    -dict "0xd-0x20000-0x24-0x1" \
+    '<dict><key>Keycode</key><integer>13</integer><key>Version</key><integer>1</integer><key>Action</key><integer>12</integer><key>Text</key><string>\n</string><key>Modifiers</key><integer>131072</integer></dict>'
 app=""
 #+end_src
 
