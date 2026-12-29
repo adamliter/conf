@@ -165,6 +165,25 @@ hundredths of a second."
 (with-eval-after-load 'projectile
   (advice-add 'projectile-switch-project :before
               #'adamliter/projectile-refresh-known-projects))
+
+;; Doom names the workspace of a project after the project, but only when the
+;; project is opened in the empty first workspace. For every later one its code
+;; that keeps workspace names unique runs, and that names the workspace after
+;; the last directory of the root, here the worktree (e.g., "main"). Give those
+;; the project's name too, unless another workspace has it.
+(defun adamliter/workspace-use-project-name (&rest _)
+  "Rename the current workspace to the name of the project it was made for."
+  (when (bound-and-true-p persp-mode)
+    (let* ((current (+workspace-current-name))
+           (root (persp-parameter '+workspace-project (+workspace-current)))
+           (name (and root (doom-project-name root))))
+      (when (and name
+                 (not (equal name current))
+                 (not (+workspace-exists-p name)))
+        (+workspace-rename current name)))))
+
+(advice-add '+workspaces-switch-to-project-h :after
+            #'adamliter/workspace-use-project-name)
 (setq auth-sources '("~/.authinfo.gpg"))
 (setq doom-scratch-initial-major-mode 'org-mode)
 
@@ -254,7 +273,7 @@ hundredths of a second."
     :activation-fn (lsp-activate-on "typst")
     :server-id 'typst-lsp))
   (add-hook 'typst-ts-mode-hook 'lsp-deferred)
-)
+  )
 
 (with-eval-after-load 'evil-mode
   (evil-define-key 'insert agent-shell-mode-map (kbd "RET") #'newline)
