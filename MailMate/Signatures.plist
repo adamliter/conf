@@ -10,73 +10,51 @@
 			<key>htmlEnabled</key>
 			<false/>
 			<key>name</key>
-			<string>basic</string>
+			<string>minimal</string>
 			<key>string</key>
-			<string>-- 
+			<string>-- Adam
+</string>
+			<key>uuid</key>
+			<string>543E12E7-72F0-4432-AADB-2DCFE0DBC86A</string>
+		</dict>
+		<dict>
+			<key>html</key>
+			<string></string>
+			<key>htmlEnabled</key>
+			<false/>
+			<key>name</key>
+			<string>personal-contact</string>
+			<key>string</key>
+			<string>--&#x20;
 Adam Liter
-Pronouns: http://pronoun.is/he/him/his
-Web: https://adamliter.org | PGP: https://keybase.io/adamliter/key.asc
++1 952-807-5616
+io@adamliter.org
+https://adamliter.org
 </string>
 			<key>uuid</key>
-			<string>0E0FB7E8-EC5B-4F5B-A7E1-847C2340DEE9</string>
+			<string>5F21C40E-C901-4720-BC3E-FC1EA4AD7D3F</string>
 		</dict>
 		<dict>
 			<key>html</key>
-			<string></string>
+			<string>--&#x20;&lt;br&gt;
+Adam Liter&lt;br&gt;
+&lt;a href="tel:+19528075616"&gt;+1 952-807-5616&lt;/a&gt;&lt;br&gt;
+&lt;a href="mailto:io@adamliter.org"&gt;io@adamliter.org&lt;/a&gt;&lt;br&gt;
+&lt;a href="https://adamliter.org"&gt;adamliter.org&lt;/a&gt;
+</string>
 			<key>htmlEnabled</key>
-			<false/>
+			<true/>
 			<key>name</key>
-			<string>umd-phd-candidate</string>
+			<string>personal-contact-html</string>
 			<key>string</key>
-			<string>-- 
+			<string>--&#x20;
 Adam Liter
-Pronouns: http://pronoun.is/he/him/his
-PhD Candidate
-Department of Linguistics, University of Maryland, College Park
-Tel.: +1-952-807-5616 | Web: https://adamliter.org
++1 952-807-5616
+io@adamliter.org
+https://adamliter.org
 </string>
 			<key>uuid</key>
-			<string>3C9B6EA0-660A-4D09-9A3E-8B91721DED56</string>
-		</dict>
-		<dict>
-			<key>addressGlob</key>
-			<string>liter@umd.edu</string>
-			<key>html</key>
-			<string></string>
-			<key>htmlEnabled</key>
-			<false/>
-			<key>name</key>
-			<string>umd-acqlab</string>
-			<key>string</key>
-			<string>--
-Adam Liter &lt;liter@umd.edu&gt;
-Project on Children's Language Learning
-http://ling.umd.edu/research/acquisition_lab/
-University of Maryland, Dept of Linguistics
-Lab: +1-301-405-0518
-</string>
-			<key>uuid</key>
-			<string>5908DA8B-60E8-43C9-9232-168101E71AA3</string>
-		</dict>
-		<dict>
-			<key>addressGlob</key>
-			<string>liter@umd.edu</string>
-			<key>html</key>
-			<string></string>
-			<key>htmlEnabled</key>
-			<false/>
-			<key>name</key>
-			<string>umd-acqlab-cell</string>
-			<key>string</key>
-			<string>--
-Adam Liter &lt;liter@umd.edu&gt;
-Project on Children's Language Learning
-http://ling.umd.edu/research/acquisition_lab/
-University of Maryland, Dept of Linguistics
-Lab: +1-301-405-0518 | Cell: +1-952-807-5616
-</string>
-			<key>uuid</key>
-			<string>D8F25C19-C6C0-42A1-9F38-9AD03E05B89F</string>
+			<string>7496B5A7-98AF-48B9-8422-A09195EA913B</string>
 		</dict>
 	</array>
 </dict>

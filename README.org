@@ -6317,6 +6317,31 @@ in MailMate. Two more things are done by hand there:
   org-mode, Pygments and TeXMath;
 - the passwords, which MailMate asks for and keeps in the keychain.
 
+*** Signatures
+
+=MailMate/Signatures.plist= has my signatures and is linked into
+MailMate's folder. It is edited by hand; MailMate reads it when it
+starts.
+
+- =minimal=: "-- Adam".
+- =personal-contact=: name, telephone number, address and website, as
+  plain text.
+- =personal-contact-html=: the same, with a second version that MailMate
+  uses for the HTML part of a message, in which the three are links.
+
+A signature starts with the line "-- ", with a space at the end, which
+is how mail programs recognize one. In the file that space is written as
+=&#x20;=, so that the hook that removes trailing whitespace leaves it
+alone. If the signatures are changed in MailMate's settings, MailMate
+writes the file itself: check with =git diff= what it did, and whether the
+link is still a link (=scripts/link check=).
+
+#+begin_src text :eval no :exports code :tangle links :padline no
+MailMate/Signatures.plist -> Library/Application Support/MailMate/Signatures.plist
+#+end_src
+
+*** What is no longer tracked
+
 I used to track four layouts of my own and a =Security.plist= that mapped
 my addresses to an OpenPGP key. The layouts were written in 2016 for
 view types that MailMate no longer has (the built-in "Correspondence"

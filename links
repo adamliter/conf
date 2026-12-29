@@ -27,3 +27,4 @@ npm/npmrc -> .npmrc
 bin -> bin
 ghostty/config -> .config/ghostty/config
 iterm2/profiles.json -> Library/Application Support/iTerm2/DynamicProfiles/conf.json
+MailMate/Signatures.plist -> Library/Application Support/MailMate/Signatures.plist
