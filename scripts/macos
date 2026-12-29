@@ -187,6 +187,58 @@ pref_json com.googlecode.iterm2 GlobalKeyMap \
     '{"0xd-0x20000-0x24-0x1":{"Keycode":13,"Version":1,"Action":12,"Text":"\\n","Modifiers":131072}}' \
     -dict "0xd-0x20000-0x24-0x1" \
     '<dict><key>Keycode</key><integer>13</integer><key>Version</key><integer>1</integer><key>Action</key><integer>12</integer><key>Text</key><string>\n</string><key>Modifiers</key><integer>131072</integer></dict>'
+app="MailMate"
+pref user com.freron.MailMate SoftwareUpdateChannel string beta
+pref user com.freron.MailMate MmOpenPGPEnabled bool true
+pref user com.freron.MailMate MmSignIfRepliedMessageSigned bool true
+pref user com.freron.MailMate MmMessagesWebViewMarksUnreadAutomatically bool false
+pref user com.freron.MailMate MmSuppressPasteToAttachWarning bool true
+pref user com.freron.MailMate MmPrintingIncludeMessageHeaders bool true
+pref user com.freron.MailMate MmPrintingPageBreakBetweenMessages bool true
+# The Markdown composer: code is styled by the Pygments bundle, math by the
+# TeXMath bundle, and the styles are put in the message by "Inline CSS".
+pref user com.freron.MailMate MmBundleCommandForCodeStyling string E4464365-9FE3-487C-8B39-D3B0F632F1D8
+pref user com.freron.MailMate MmBundleCommandForMathStyling string 3A44100D-E3C7-4B5D-A768-F3145D7B29B3
+pref user com.freron.MailMate MmBundleCommandForEmbeddingMethod string D854B95F-FF5B-4193-B5AA-8E0DF1CF9F43
+# MailMate looks for gpg in /usr/local/bin, where Homebrew put it on Intel.
+pref_json com.freron.MailMate environmentVariables \
+    '[{"enabled":true,"name":"MM_GPG","value":"/opt/homebrew/bin/gpg"}]' \
+    -array '<dict><key>enabled</key><true/><key>name</key><string>MM_GPG</string><key>value</key><string>/opt/homebrew/bin/gpg</string></dict>'
+pref_json com.freron.MailMate MmDefaultComposerHeaders \
+    '["From","To","Cc","Bcc","Reply-To","Subject"]' \
+    -array From To Cc Bcc Reply-To Subject
+# The four counters of the Dock icon. Only the unread and flagged ones are
+# shown, and none is in the menu bar.
+pref_json com.freron.MailMate MmCounters2 \
+    '[{"color":"#3983C4D7","count":"unreplied","position":"topLeft","set":"INBOX"},
+      {"color":"#D03B06D7","count":"unread","inDock":"yes","inMenuBar":false,"position":"topRight","set":"INBOX","soundPath":"Morse.aiff"},
+      {"color":"#F9B311D7","count":"all","position":"bottomLeft"},
+      {"color":"#7CBF0CD7","count":"flagged","inDock":"yes","inMenuBar":false,"position":"bottomRight","set":"INBOX"}]' \
+    -array \
+    '<dict><key>color</key><string>#3983C4D7</string><key>count</key><string>unreplied</string><key>position</key><string>topLeft</string><key>set</key><string>INBOX</string></dict>' \
+    '<dict><key>color</key><string>#D03B06D7</string><key>count</key><string>unread</string><key>inDock</key><string>yes</string><key>inMenuBar</key><false/><key>position</key><string>topRight</string><key>set</key><string>INBOX</string><key>soundPath</key><string>Morse.aiff</string></dict>' \
+    '<dict><key>color</key><string>#F9B311D7</string><key>count</key><string>all</string><key>position</key><string>bottomLeft</string></dict>' \
+    '<dict><key>color</key><string>#7CBF0CD7</string><key>count</key><string>flagged</string><key>inDock</key><string>yes</string><key>inMenuBar</key><false/><key>position</key><string>bottomRight</string><key>set</key><string>INBOX</string></dict>'
+# The font of the message list, Inconsolata at 12 points. MailMate stores it
+# as an archived font object, so the name and size inside it are checked.
+mailmate_list_font() {
+    local font=YnBsaXN0MDDUAQIDBAUGBwpYJHZlcnNpb25ZJGFyY2hpdmVyVCR0b3BYJG9iamVjdHMSAAGGoF8QD05TS2V5ZWRBcmNoaXZlctEICVRyb290gAGkCwwVFlUkbnVsbNQNDg8QERITFFZOU1NpemVYTlNmRmxhZ3NWTlNOYW1lViRjbGFzcyNAKAAAAAAAABAQgAKAA18QE0luY29uc29sYXRhLVJlZ3VsYXLSFxgZGlokY2xhc3NuYW1lWCRjbGFzc2VzVk5TRm9udKIZG1hOU09iamVjdAgRGiQpMjdJTFFTWF5nbnd+hY6QkpSqr7rDys0AAAAAAAABAQAAAAAAAAAcAAAAAAAAAAAAAAAAAAAA1g==
+    local current
+    current="$(defaults export com.freron.MailMate - 2>/dev/null \
+        | plutil -extract MmMessagesOutlineFont raw -o - - 2>/dev/null \
+        | base64 -d 2>/dev/null | plutil -p - 2>/dev/null || true)"
+    if grep -q '"Inconsolata-Regular"' <<<"${current}" && grep -q '"NSSize" => 12$' <<<"${current}"; then
+        return 0
+    fi
+    if [ "${mode}" = check ]; then
+        drift "com.freron.MailMate MmMessagesOutlineFont is not Inconsolata at 12 points"
+    elif pgrep -xq MailMate; then
+        echo "WARNING: MailMate is running, so com.freron.MailMate MmMessagesOutlineFont was not set; quit it and run this again."
+    else
+        defaults write com.freron.MailMate MmMessagesOutlineFont -data "$(base64 -d <<<"${font}" | xxd -p | tr -d '\n')"
+    fi
+}
+mailmate_list_font
 app=""
 dock_apps=(
     "/Applications/Spotify.app"
