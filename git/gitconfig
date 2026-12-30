@@ -1,6 +1,7 @@
 # -*- mode: gitconfig; coding: utf-8 -*-
 [init]
     defaultBranch = main
+    defaultObjectFormat = sha256
 [user]
     name = Adam Liter
     email = io@adamliter.org

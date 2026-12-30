@@ -2748,7 +2748,16 @@ for Doom Emacs.
 # -*- mode: gitconfig; coding: utf-8 -*-
 [init]
     defaultBranch = main
+    defaultObjectFormat = sha256
 #+end_src
+
+A repository made with =git init= names its objects with SHA-256 and not
+SHA-1. This has no effect on a repository that exists already, or on a
+clone, which takes the format of the repository it copies. The format
+cannot be changed afterwards, and Git cannot push between the two, so
+the other end has to be a SHA-256 repository as well: on GitHub that is
+a choice made when the repository is created there. For a new repository
+that has to be SHA-1, use =git init --object-format=sha1=.
 
 ***** =[user]=
 
