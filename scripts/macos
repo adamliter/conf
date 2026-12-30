@@ -125,7 +125,7 @@ pref user com.sindresorhus.UTC-Time showDate bool true
 pref user com.sindresorhus.UTC-Time showUTCText bool true
 app="Thaw"
 container=""
-pref user com.stonerl.Thaw EnableNativeAppHiding bool true
+pref user com.stonerl.Thaw EnableNativeAppHiding bool false
 pref user com.stonerl.Thaw EnableModuleStandIns bool true
 pref user com.stonerl.Thaw EnableTimeMachineTakeover bool true
 # thaw_list <key> <item>...: a preference of Thaw's that is a list.

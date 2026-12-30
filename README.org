@@ -6509,14 +6509,23 @@ The hiding method and the replacements for Apple's own items are not in
 the profile but in Thaw's preferences, so =scripts/macos= sets them (see
 /Application settings/).
 
-On macOS 27 the default hiding method ("Full") left MailMate and UTC
-Time off the menu bar although they were in the visible section, which
-Thaw reports as something macOS does and it cannot change. The "Native"
-method does not have that limit. Its cost is that Apple's Wi-Fi,
-Bluetooth and Sound items are hidden by turning them off in Control
-Center, so Thaw's replacements for those three are on. macOS never hides
-its own Time Machine item either, so Thaw's replacement for it is on as
-well, and that one is in the hidden section.
+Thaw uses its default hiding method, "Full". The other one, "Native",
+asks macOS to keep an application's item off the menu bar, and that did
+not work for Docker Desktop: Thaw had both in the hidden section, with
+no record of them among the applications it hides that way, and their
+icons stayed in the menu bar. With Full they are hidden.
+
+Native was in use before because Full, on macOS 27, left MailMate and
+UTC Time off the menu bar although they were in the visible section,
+which Thaw reports as something macOS does and it cannot change.
+MailMate has no menu bar item any more (see above); if UTC Time goes
+missing again, that is the cause.
+
+Thaw's replacements for Apple's Wi-Fi, Bluetooth and Sound items are
+still on. Native needed them, because it hides Apple's items by turning
+them off in Control Center; they stay because the layout is built on
+them. macOS never hides its own Time Machine item with either method, so
+Thaw's replacement for it is on as well.
 
 Thaw's Wi-Fi item knows only about Wi-Fi, where Apple's showed the
 network in use, a wired one included. Thaw's /Widgets/ module makes up for
@@ -6881,10 +6890,9 @@ pref() {
 
 Natural scrolling is off. The clock uses 24 hours and shows the weekday,
 seconds, and the date, as =Thu Dec 24 15:54:41=. The battery percentage is
-shown. The sound control, Bluetooth and Wi-Fi are not set here: Thaw's
-Native hiding method turns Apple's items off in Control Center and shows
-its own in their place (see /Thaw/), so setting them here would work
-against it.
+shown. The sound control, Bluetooth and Wi-Fi are not set here: Thaw
+shows its own items in their place (see /Thaw/), so setting them here
+would work against it.
 
 #+begin_src sh :eval no :exports code :tangle scripts/macos :mkdirp yes :padline no
 pref user NSGlobalDomain com.apple.swipescrolldirection bool false
@@ -6993,7 +7001,7 @@ midnight), fades slowly, and is turned off for full-screen applications.
 Its location is not tracked: this repository is public, and f.lux asks
 for it when it first runs.
 
-Thaw uses the Native hiding method and replaces Apple's Time Machine,
+Thaw uses the Full hiding method and replaces Apple's Time Machine,
 Wi-Fi, Bluetooth and Sound items with its own; the reasons are in the
 /Thaw/ section, where its profile is tracked.
 
@@ -7024,7 +7032,7 @@ pref user com.sindresorhus.UTC-Time showDate bool true
 pref user com.sindresorhus.UTC-Time showUTCText bool true
 app="Thaw"
 container=""
-pref user com.stonerl.Thaw EnableNativeAppHiding bool true
+pref user com.stonerl.Thaw EnableNativeAppHiding bool false
 pref user com.stonerl.Thaw EnableModuleStandIns bool true
 pref user com.stonerl.Thaw EnableTimeMachineTakeover bool true
 # thaw_list <key> <item>...: a preference of Thaw's that is a list.
