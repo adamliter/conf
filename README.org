@@ -403,9 +403,9 @@ run =scripts/tools apply=.
 
 The commands run through =eval=, with =mise='s environment (for =node= and =go=)
 and =~/.local/bin= on =PATH=. =mise='s tool directories are put first, ahead
-of =/opt/homebrew/bin=, because Homebrew has a =node= of its own here (a
-dependency of =tailwindcss=), whose =npm= has a different set of global
-packages. Blank lines and lines starting with =#= are ignored.
+of =/opt/homebrew/bin=, because a Homebrew formula can bring a =node= of its
+own as a dependency (=tailwindcss= did), and its =npm= has a different set
+of global packages. Blank lines and lines starting with =#= are ignored.
 
 #+begin_src sh :eval no :exports code :tangle scripts/tools :mkdirp yes :shebang "#!/usr/bin/env bash" :padline no
 set -o errexit
@@ -3778,16 +3778,6 @@ brew "just"
 brew "kubernetes-cli"
 #+end_src
 
-** lychee
-
-A link checker. I use it to check the links on [[https://adamliter.org][adamliter.org]].
-
-*** Installation
-
-#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
-brew "lychee"
-#+end_src
-
 ** minikube
 
 *** Installation
@@ -4402,17 +4392,6 @@ And this symlinks the configuration file into the appropriate location.
 
 #+begin_src text :eval no :exports code :tangle links :padline no
 starship/starship.toml -> .config/starship.toml
-#+end_src
-
-** tailwindcss
-
-The standalone Tailwind CSS command line tool. I use it to build
-[[https://adamliter.org][adamliter.org]].
-
-*** Installation
-
-#+begin_src ruby :eval no :exports code :tangle Brewfile :padline no
-brew "tailwindcss"
 #+end_src
 
 ** terminfo
