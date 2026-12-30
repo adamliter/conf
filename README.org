@@ -7149,14 +7149,17 @@ not installed is left out, so the layout works on a machine that lacks
 some of them (the Google Meet Chrome app, for example, or TeX Live
 Utility before TeX Live is installed). The Emacs entry is the keg's
 =Emacs.app=, so that it merges with the running daemon's icon (see
-/emacs-plus/). When the current layout differs, the script removes every
-Dock item and adds these again.
+/emacs-plus/). The Docker entry is the application inside =Docker.app=,
+which is the one that runs and so the one that the Dock keeps. When the
+current layout differs, the script removes every Dock item and adds
+these again.
 
 #+begin_src sh :eval no :exports code :tangle scripts/macos :mkdirp yes :padline no
 dock_apps=(
     "/Applications/Spotify.app"
     "/Applications/MailMate.app"
     "/Applications/Fantastical.app"
+    "/Applications/Docker.app/Contents/MacOS/Docker Desktop.app"
     "/Applications/Ghostty.app"
     "/Applications/iTerm.app"
     "/opt/homebrew/opt/emacs-plus@31/Emacs.app"
@@ -7168,6 +7171,7 @@ dock_apps=(
     "/Applications/Firefox.app"
     "/Applications/Google Chrome.app"
     "${HOME}/Applications/Chrome Apps.localized/Google Meet.app"
+    "/Applications/zoom.us.app"
     "/Applications/Focusrite Control 2.app"
     "/System/Applications/System Settings.app"
 )

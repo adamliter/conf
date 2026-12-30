@@ -244,6 +244,7 @@ dock_apps=(
     "/Applications/Spotify.app"
     "/Applications/MailMate.app"
     "/Applications/Fantastical.app"
+    "/Applications/Docker.app/Contents/MacOS/Docker Desktop.app"
     "/Applications/Ghostty.app"
     "/Applications/iTerm.app"
     "/opt/homebrew/opt/emacs-plus@31/Emacs.app"
@@ -255,6 +256,7 @@ dock_apps=(
     "/Applications/Firefox.app"
     "/Applications/Google Chrome.app"
     "${HOME}/Applications/Chrome Apps.localized/Google Meet.app"
+    "/Applications/zoom.us.app"
     "/Applications/Focusrite Control 2.app"
     "/System/Applications/System Settings.app"
 )
