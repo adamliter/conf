@@ -113,6 +113,23 @@ for profile in "${HOME}/Library/Application Support/Thaw/Profiles"/*.json; do
     [ ! -e "${profile}" ] || [ -e "${repo}/thaw/Profiles/$(basename "${profile}")" ] \
         || warn "Thaw's $(basename "${profile}") is not in thaw/Profiles (see the Thaw section of README.org)"
 done
+thaw_profile="$(find "${repo}/thaw/Profiles" -name '*.json' ! -name profiles.json | head -n 1)"
+if [ -n "${thaw_profile}" ] && command -v jq >/dev/null 2>&1 \
+    && defaults read com.stonerl.Thaw MenuBarItemManager.savedSectionOrder >/dev/null 2>&1; then
+    thaw_tracked="$(jq -r '.menuBarLayout.itemSectionMap | to_entries[] | "\(.key)\t\(.value)"' "${thaw_profile}")"
+    thaw_live="$(defaults export com.stonerl.Thaw - \
+        | plutil -extract 'MenuBarItemManager\.savedSectionOrder' json -o - - \
+        | jq -r 'to_entries[] | .key as $section | .value[] | "\(.)\t\($section)"' \
+        | grep -v -e '^com\.apple\.' -e '^com\.stonerl\.Thaw:' \
+        | sed -E 's/:[0-9]+(	[a-zA-Z]+)$/\1/' | sort -u)"
+    while IFS= read -r line; do
+        [ -z "${line}" ] || warn "Thaw: ${line} (see the Thaw section of README.org)"
+    done < <(awk -F'\t' '
+        NR == FNR { tracked[$1] = $2; next }
+        !($1 in tracked) { print $1 " is in the " $2 " section and is not in the tracked profile"; next }
+        tracked[$1] != $2 { print $1 " is in the " $2 " section, and " tracked[$1] " in the tracked profile" }
+    ' <(printf '%s\n' "${thaw_tracked}") <(printf '%s\n' "${thaw_live}"))
+fi
 run_check "${repo}/scripts/fonts" check
 run_check "${repo}/scripts/macos" check
 if [ -L "${HOME}/Library/KeyBindings/DefaultKeyBinding.dict" ]; then
