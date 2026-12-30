@@ -5782,6 +5782,31 @@ Containers. See also [[*podman][podman]].
 cask "docker-desktop"
 #+end_src
 
+*** Starting at login
+
+Docker Desktop starts when I log in. That is turned on by hand, in
+Settings → General → /Start Docker Desktop when you sign in to your
+computer/: Docker Desktop then writes =AutoStart= to its settings file and
+registers its helper with macOS as a login item, and only the
+application can do the second part. So the check only warns when the
+setting is off.
+
+#+begin_src sh :eval no :exports code :tangle scripts/check :mkdirp yes :padline no
+docker_settings="${HOME}/Library/Group Containers/group.com.docker/settings-store.json"
+if [ -d /Applications/Docker.app ] && command -v jq >/dev/null 2>&1; then
+    [ "$(jq -r '.AutoStart' "${docker_settings}" 2>/dev/null)" = true ] \
+        || warn "Docker Desktop does not start at login (see the Docker Desktop section of README.org)"
+fi
+#+end_src
+
+*** Shell completion
+
+The cask links Docker's =bash= completion into
+=/opt/homebrew/etc/bash_completion.d=, which =~/.bashrc= reads, so there is
+nothing to set up. The /Install shell completions/ button in Docker
+Desktop's settings is not needed: it puts copies in
+=~/.local/share/bash-completion/completions=, which nothing here reads.
+
 ** Fantastical
 
 Calendar.

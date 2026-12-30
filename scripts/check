@@ -96,6 +96,11 @@ fi
 grep -q 'setf24=' <<<"$(/usr/bin/infocmp -x xterm-emacs 2>/dev/null)" \
     || drift "the xterm-emacs terminal definition is not installed (run bootstrap.sh apply)"
 run_check "${repo}/scripts/tools" check
+docker_settings="${HOME}/Library/Group Containers/group.com.docker/settings-store.json"
+if [ -d /Applications/Docker.app ] && command -v jq >/dev/null 2>&1; then
+    [ "$(jq -r '.AutoStart' "${docker_settings}" 2>/dev/null)" = true ] \
+        || warn "Docker Desktop does not start at login (see the Docker Desktop section of README.org)"
+fi
 [ -d "${HOME}/Applications/Chrome Apps.localized/Google Meet.app" ] \
     || warn "the Google Meet web app is not installed (open meet.google.com in Chrome and install it)"
 if [ -f "${HOME}/.config/herdr-app/settings.json" ]; then
