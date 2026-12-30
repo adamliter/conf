@@ -6430,10 +6430,10 @@ own guide names them as the files to keep in a dotfiles repository.
 =thaw/Profiles= has the profile =default=, saved from this laptop, and
 =profiles.json=, which lists it. It follows what Bartender had: UTC Time,
 AlDente, Fantastical, the sound control and Control Center are visible,
-and so is the network widget described below; Wi-Fi, Bluetooth, Time
-Machine, Now Playing and every other item, including new ones, are
-hidden; there is no always-hidden section, no bar below the menu bar and
-no divider.
+and so are the network widget and the Time Machine item described below;
+Wi-Fi, Bluetooth, Now Playing and every other item, including new ones,
+are hidden (Docker Desktop and Zoom among them); there is no
+always-hidden section, no bar below the menu bar and no divider.
 
 MailMate's counters are not in the menu bar any more (they are turned
 off in MailMate, which still shows them on its Dock icon). MailMate
@@ -6526,6 +6526,15 @@ still on. Native needed them, because it hides Apple's items by turning
 them off in Control Center; they stay because the layout is built on
 them. macOS never hides its own Time Machine item with either method, so
 Thaw's replacement for it is on as well.
+
+The Time Machine item is in the menu bar only while a backup runs. Thaw
+has no rule for "show this item during a backup", so two settings give
+that together: the item's own option /Show Only While Backing Up/, which
+takes it away at other times, and its place in the visible section,
+which keeps it in view when it is there. The cost is that there is
+nothing to click between backups, in the hidden section either; Time
+Machine's settings are in System Settings. The option is a preference of
+the item and not part of the profile, so =scripts/macos= sets it too.
 
 Thaw's Wi-Fi item knows only about Wi-Fi, where Apple's showed the
 network in use, a wired one included. Thaw's /Widgets/ module makes up for
@@ -7035,6 +7044,7 @@ container=""
 pref user com.stonerl.Thaw EnableNativeAppHiding bool false
 pref user com.stonerl.Thaw EnableModuleStandIns bool true
 pref user com.stonerl.Thaw EnableTimeMachineTakeover bool true
+pref user com.stonerl.Thaw.extra.timemachine ShowOnlyWhileBackingUp bool true
 # thaw_list <key> <item>...: a preference of Thaw's that is a list.
 thaw_list() {
     local key=$1 want

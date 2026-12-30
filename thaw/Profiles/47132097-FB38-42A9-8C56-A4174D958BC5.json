@@ -596,6 +596,7 @@
     },
     "itemOrder" : {
       "hidden" : [
+        "com.electron.dockerdesktop:Item-0",
         "com.stonerl.Thaw.extra.timemachine:Thaw.Extra.TimeMachine",
         "com.google.drivefs:Google Drive",
         "com.samschott.maestral:Item-0",
@@ -603,11 +604,13 @@
         "Mattermost.Desktop:Item-0",
         "com.stonerl.Thaw.extra.bluetooth:Thaw.Extra.Bluetooth",
         "com.stonerl.Thaw.extra.wifi:Thaw.Extra.WiFi",
-        "com.stonerl.Thaw.extra.nowplaying:Thaw.Extra.NowPlaying"
+        "com.stonerl.Thaw.extra.nowplaying:Thaw.Extra.NowPlaying",
+        "us.zoom.xos:Item-0"
       ],
       "visible" : [
         "com.stonerl.Thaw:Thaw.ControlItem.Visible",
         "com.apple.systemuiserver:com.apple.menuextra.TimeMachine",
+        "com.stonerl.Thaw.extra.timemachine:Thaw.Extra.TimeMachine",
         "com.stonerl.Thaw.module.widgets:Thaw.Widget.Preview",
         "com.stonerl.Thaw.extra.sound:Thaw.Extra.Sound",
         "85C27NK92C.com.flexibits.fantastical2.mac.helper:Fantastical",
@@ -625,6 +628,7 @@
       "com.apple.MenuBarAgent:com.apple.menuextra.clock" : "visible",
       "com.apple.MenuBarAgent:com.apple.menuextra.controlcenter" : "visible",
       "com.apple.systemuiserver:com.apple.menuextra.TimeMachine" : "visible",
+      "com.electron.dockerdesktop:Item-0" : "hidden",
       "com.flexibits.cardhop.mac:Item-0" : "hidden",
       "com.google.drivefs:Google Drive" : "hidden",
       "com.samschott.maestral:Item-0" : "hidden",
@@ -633,10 +637,11 @@
       "com.stonerl.Thaw.extra.focus:Thaw.Extra.Focus" : "visible",
       "com.stonerl.Thaw.extra.nowplaying:Thaw.Extra.NowPlaying" : "hidden",
       "com.stonerl.Thaw.extra.sound:Thaw.Extra.Sound" : "visible",
-      "com.stonerl.Thaw.extra.timemachine:Thaw.Extra.TimeMachine" : "hidden",
+      "com.stonerl.Thaw.extra.timemachine:Thaw.Extra.TimeMachine" : "visible",
       "com.stonerl.Thaw.extra.wifi:Thaw.Extra.WiFi" : "hidden",
       "com.stonerl.Thaw.module.widgets:Thaw.Widget.Preview" : "visible",
-      "com.stonerl.Thaw:Thaw.ControlItem.Visible" : "visible"
+      "com.stonerl.Thaw:Thaw.ControlItem.Visible" : "visible",
+      "us.zoom.xos:Item-0" : "hidden"
     },
     "newItemsPlacement" : {
       "relation" : "sectionDefault",
@@ -650,6 +655,7 @@
     ],
     "savedSectionOrder" : {
       "hidden" : [
+        "com.electron.dockerdesktop:Item-0",
         "com.stonerl.Thaw.extra.timemachine:Thaw.Extra.TimeMachine",
         "com.google.drivefs:Google Drive",
         "com.samschott.maestral:Item-0",
@@ -657,11 +663,13 @@
         "Mattermost.Desktop:Item-0",
         "com.stonerl.Thaw.extra.bluetooth:Thaw.Extra.Bluetooth",
         "com.stonerl.Thaw.extra.wifi:Thaw.Extra.WiFi",
-        "com.stonerl.Thaw.extra.nowplaying:Thaw.Extra.NowPlaying"
+        "com.stonerl.Thaw.extra.nowplaying:Thaw.Extra.NowPlaying",
+        "us.zoom.xos:Item-0"
       ],
       "visible" : [
         "com.stonerl.Thaw:Thaw.ControlItem.Visible",
         "com.apple.systemuiserver:com.apple.menuextra.TimeMachine",
+        "com.stonerl.Thaw.extra.timemachine:Thaw.Extra.TimeMachine",
         "com.stonerl.Thaw.module.widgets:Thaw.Widget.Preview",
         "com.stonerl.Thaw.extra.sound:Thaw.Extra.Sound",
         "85C27NK92C.com.flexibits.fantastical2.mac.helper:Fantastical",
@@ -673,7 +681,7 @@
       ]
     }
   },
-  "modifiedAt" : "2026-12-28T04:09:49Z",
+  "modifiedAt" : "2026-12-30T04:27:45Z",
   "name" : "default",
   "spacingApplyMode" : "relaunchApps",
   "storesAlwaysHiddenSection" : true,
